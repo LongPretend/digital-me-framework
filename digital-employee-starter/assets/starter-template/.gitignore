@@ -1,0 +1,16 @@
+.DS_Store
+__pycache__/
+*.pyc
+*.log
+*.sqlite3
+*.db
+*.tmp
+private/raw-materials/
+private/transcripts/
+private/recordings/
+private/credentials/
+private/drafts/
+openviking/runtime/
+openviking/state/
+team-staging/approved/*
+!team-staging/approved/.gitkeep

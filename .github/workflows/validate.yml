@@ -1,0 +1,34 @@
+name: Validate Digital Employee Framework
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Validate release metadata and safety
+        working-directory: digital-employee-starter
+        run: |
+          python -B tests/validate_team_schema.py
+          python -B tests/check_team_package_safety.py
+          python -B tests/smoke_test.py
+
+      - name: Validate starter package
+        working-directory: digital-employee-starter
+        run: |
+          python -B assets/starter-template/tests/check-package-safety.py
+          python -B -m unittest discover -s assets/starter-template/tests -p 'test_*.py'

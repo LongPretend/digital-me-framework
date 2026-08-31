@@ -1,0 +1,44 @@
+{
+  "schema_version": 2,
+  "from": {
+    "version": "3.0.0",
+    "path": "resources/packages/digital_employee_one_click_starter_v3",
+    "valid_file_count": 37,
+    "file_list_sha256": "1f4f7a1b6607cf173107e280e6c64381b699c5206947ea3a2d1bac5ac8d6c609"
+  },
+  "to": {
+    "version": "4.1.0",
+    "path": "resources/packages/digital_employee_one_click_starter_v4",
+    "valid_file_count": 70,
+    "file_list_sha256": "c48eff16e53f9790c7d866014ce635fcf53f81375ea60324f5c76ebc71031476"
+  },
+  "previous_v4": {
+    "version": "4.0.0",
+    "archived_zip": "resources/archive/packages/digital_employee_one_click_starter_v4.0.0.zip",
+    "zip_sha256": "90395f5d9d8f50059b98d0e891d90e90f014d3d84a396b082d2a996f14b1c1ae"
+  },
+  "migration": {
+    "mode": "reorganized-portable-package",
+    "private_payload_migrated": false,
+    "raw_material_migrated": false,
+    "credentials_migrated": false,
+    "openviking_workspace_migrated": false,
+    "personal_remote_migrated": false,
+    "team_remote_configured": false
+  },
+  "validation": {
+    "required": [
+      "core_without_openviking",
+      "local_index_fts5_or_like_fallback",
+      "project_activation_all_agents",
+      "session_memory_default_off",
+      "exact_turn_distillation_receipt",
+      "bounded_l2_hydration_audit",
+      "proposal_dedup",
+      "skill_checksum",
+      "optional_openviking_boundaries",
+      "package_safety"
+    ],
+    "status": "validated-local"
+  }
+}

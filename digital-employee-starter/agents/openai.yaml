@@ -1,0 +1,7 @@
+interface:
+  display_name: "Digital Employee Starter V4.1"
+  short_description: "安装、升级或接入 V4.1 Digital Employee Core"
+  default_prompt: "Use $digital-employee-starter 为目标目录执行 V4.1 Core bootstrap、V3/V4.0 upgrade 或项目 activation；先 dry-run，确认 Local Index、receipt、Session Memory 和可选 OpenViking 边界，完成本地验证后再报告结果。"
+
+policy:
+  allow_implicit_invocation: false

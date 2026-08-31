@@ -1,0 +1,68 @@
+{
+  "schema_version": 1,
+  "known_package_owned_sha256": {
+    "context/distilled/runtime-brief.md": [
+      "06777ee86a2c4bb5a5e323875d5ec6ce0bd3e31fde366737dc922a2da74e8485",
+      "483270e8721a11052a9a4171174da788f69fdb45aefcb80c59b194977118c747"
+    ],
+    "context/distilled/communication-brief.md": [
+      "2f64162c7bb41bee80fa62338711d35b35508affa1f8691beffaf90a7c985198",
+      "4da3317a76d56f604bfc7752638c6acaa9fd68db521fef59adc78d8383e38db3"
+    ],
+    "context/distilled/bootstrap-context.md": [
+      "408816357b3ef9263f1dc9520811feea0acdf3144086844303ad5a5d18d0db45",
+      "d155b1bf36274e7e0e4584d2f9a802c2d7637dadb7fd16565a0b34830f699a3d"
+    ],
+    "context/index.md": [
+      "bc2680ff0a3666647f8ff11f961e922c343c69c5dce12c0aecba7f2cadd966f0",
+      "e46d8fcf00f6394e9b79877ccb77452a5d2b9da5dba170d03281b9d5d1360e3a"
+    ],
+    "skills/index.md": [
+      "a4c3e3de4a21f91714651e80587f05be4392c2ee1931173e3caa28daf99a59fa",
+      "2265df6902d6a882fb9b8664b07c709632b75495c82df58321fe673e42bf5a8b"
+    ],
+    "scripts/runtime-manifest.template.md": [
+      "5bf9ec762862f8a1dfd6afe4314edd62f5364348d74bfc7a13985b24b9d9e770"
+    ],
+    "scripts/local-state-schema.sql": [
+      "118f4fff3b4c9849ceb768ef0321e25bc8254407818194c2ef9d173b2d50e3cd"
+    ],
+    "scripts/context-pack-local.py": [
+      "f6b7c417f97da2541a28566984c14bb0e95191bb4786b9bf555e75e01095c7c3"
+    ],
+    "scripts/local-index-builder.py": [
+      "1632dfb5d9d2b3a2af404c9cd4e1680d8e524e81937317529b068644a2e06df9"
+    ],
+    "scripts/activate-project.py": [
+      "f23250361e9d75d97699c92b12ebdb1e8492705a6af38f84ce5c42a500bf2f51"
+    ],
+    "scripts/proposal_gate.py": [
+      "a50a349e06834648b6d9f9d03dd136389dc617f5ec2095d0cf760d103c2bb752"
+    ],
+    "scripts/skill-registry.py": [
+      "ddd568980dd05b4d28899eb6f00ef20bfdfb74bf69d762ea27dcf892cc637b1f"
+    ],
+    "skills/bootstrap-digital-employee/SKILL.md": [
+      "b53f79f8493c8859c50e35240d0c8523b260cc39e8af0b8e06a04612331fbab4",
+      "792249e75ca0ab3d473f1c5b480b3275d7418528e9aaff33c6ceb35242df0cfc"
+    ],
+    "skills/load-my-digital-employee/SKILL.md": [
+      "94684db4730a1c966460733d2e9e96eebd69f4168894297507b044b438723633",
+      "d1735bf1e615012130b92bbdfd71a8f6bdeed7453333a5e91f7586d4f5f5646b"
+    ],
+    "skills/materials-ingest/SKILL.md": [
+      "831a6822cce5eda71526119d51ff1727976bbbdf8175de932d3b3eadb541ef72",
+      "0ba0e5907ebc5e70e45a4a5056f3a1b2c7ad239b093fc9b1a1429e5362f28da9"
+    ],
+    "skills/meeting-materials-ingest/SKILL.md": [
+      "f6144fc7958280b85c98e47bdced285f0071a2e69cd4402eb68528d1964ddaba",
+      "5d80f6e99e632d806e7dc43c5f43e85c22a05eb4d064b33322f01efe392357f9"
+    ],
+    "team-staging/README.md": [
+      "87f82a956e0253ff0cb52ff3509a0a9a3d04a8af1f870f1586ca5a80e67da638"
+    ],
+    "team-staging/manifest.json": [
+      "5ac9b6e199eec84b85fe630eb9be16d5473f7cf84e4e8f4a8f36254fbf91ec28"
+    ]
+  }
+}

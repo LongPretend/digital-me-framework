@@ -1,0 +1,20 @@
+id: digital-employee-starter
+name: Digital Employee Starter
+summary: 安装、升级或接入 V4.1 本地优先 Digital Employee Core，并提供 Local Index、exact-turn receipt 与可选本机 OpenViking。
+owner: Jiamin Zhang
+status: active
+version: 4.1.0
+tags:
+  - digital-employee
+  - workspace-bootstrap
+  - agent-agnostic
+  - local-first
+  - local-index
+  - openviking-optional
+  - cross-agent
+  - exact-turn-receipt
+gitlab_path: skills/digital-employee-starter/SKILL.md
+knowledge_refs:
+  - references/runtime-architecture.md
+  - assets/starter-template/QUICKSTART.md
+  - assets/starter-template/INSTALL-OPENVIKING.md

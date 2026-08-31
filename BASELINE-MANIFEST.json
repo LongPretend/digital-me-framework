@@ -1,0 +1,47 @@
+{
+  "schema_version": 1,
+  "baseline_id": "digital-me-framework-baseline-2026-08-31",
+  "snapshot_date": "2026-08-31",
+  "repository": {
+    "owner": "LongPretend",
+    "name": "digital-me-framework",
+    "visibility": "private",
+    "initial_history": "clean-snapshot"
+  },
+  "runtime": {
+    "contract_version": "v10.3",
+    "starter_version": "4.1.0",
+    "starter_template_file_count": 70,
+    "release_file_count": 79
+  },
+  "source_identity": {
+    "release_asset": "digital-employee-starter V4.1.0 approved release",
+    "portable_template": "digital-employee-starter/assets/starter-template",
+    "validated_local_zip_sha256": "f11fd086222adc477769097c9a8452b08e85dab8f49b56262117f03efbe7f857"
+  },
+  "included": [
+    "digital-employee-starter/",
+    "docs/runtime-contract-v10.3.md",
+    "README.md",
+    ".github/workflows/validate.yml",
+    "BASELINE-MANIFEST.json"
+  ],
+  "excluded": [
+    "private/ and real Persona or Master Context",
+    "business-specific context, meetings, runs, and proposals",
+    "raw chat, email, transcript, recording, and attachment content",
+    "credentials, tokens, OAuth clients, and local MCP configuration",
+    "local session, recall audit, OpenViking workspace, queue, cache, and state",
+    "old V3/V4.0 packages, legacy archives, and generated ZIP files",
+    "the source workspace Git history and its local remote configuration"
+  ],
+  "validation": {
+    "package_safety": "required",
+    "team_schema": "required",
+    "team_smoke": "required",
+    "unit_tests": "required",
+    "secret_and_path_scan": "required",
+    "remote_readback": "required",
+    "local_runtime_caveat": "OpenViking managed coverage was incomplete locally; local runtime state is excluded and this does not invalidate the portable V4.1 package."
+  }
+}
