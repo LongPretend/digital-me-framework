@@ -25,6 +25,7 @@ jobs:
         run: |
           python -B tests/validate_team_schema.py
           python -B tests/check_team_package_safety.py
+          python -B tests/check_localization.py
           python -B tests/smoke_test.py
 
       - name: Validate starter package

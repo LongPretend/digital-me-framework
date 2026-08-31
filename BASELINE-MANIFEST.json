@@ -12,7 +12,31 @@
     "contract_version": "v10.3",
     "starter_version": "4.1.0",
     "starter_template_file_count": 70,
-    "release_file_count": 79
+    "release_file_count": 80,
+    "repository_file_count": 89
+  },
+  "localization": {
+    "default_language": "zh-CN",
+    "available_languages": [
+      "zh-CN",
+      "en"
+    ],
+    "release": "zh-CN-1.0.0",
+    "scope": "user-facing documentation and navigation; code identifiers, CLI/API names, configuration keys, paths, schemas, and runtime behavior are unchanged",
+    "mapping": [
+      {
+        "chinese": "README.md",
+        "english": "README.en.md"
+      },
+      {
+        "chinese": "docs/README.md",
+        "english": "docs/README.en.md"
+      },
+      {
+        "chinese": "docs/runtime-contract-v10.3.zh-CN.md",
+        "english": "docs/runtime-contract-v10.3.md"
+      }
+    ]
   },
   "source_identity": {
     "release_asset": "digital-employee-starter V4.1.0 approved release",
@@ -23,6 +47,10 @@
     "digital-employee-starter/",
     "docs/runtime-contract-v10.3.md",
     "README.md",
+    "README.en.md",
+    "docs/README.md",
+    "docs/README.en.md",
+    "docs/runtime-contract-v10.3.zh-CN.md",
     ".github/workflows/validate.yml",
     "BASELINE-MANIFEST.json"
   ],
@@ -41,6 +69,7 @@
     "team_smoke": "required",
     "unit_tests": "required",
     "secret_and_path_scan": "required",
+    "localization_consistency": "required",
     "remote_readback": "required",
     "local_runtime_caveat": "OpenViking managed coverage was incomplete locally; local runtime state is excluded and this does not invalidate the portable V4.1 package."
   }
