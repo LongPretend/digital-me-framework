@@ -50,6 +50,7 @@ python3 scripts/install.py openviking-check \
 - `docs/runtime-contract-v10.3.zh-CN.md`：中文优先的 v10.3 runtime contract；英文原文见 [`docs/runtime-contract-v10.3.md`](docs/runtime-contract-v10.3.md)。
 - `docs/README.md`：中文文档索引、语言边界和中英文件映射。
 - `BASELINE-MANIFEST.json`：包含/排除边界、source identity、checksum、验证记录和语言版本信息。
+- `runtime-snapshot/`：脱敏的 runtime 10.7 / OpenViking 0.5 源码快照、inert 配置样例、来源与校验清单；Starter 4.1.0 保持原样，详情见 [runtime snapshot](runtime-snapshot/README.md)。
 - `.github/workflows/validate.yml`：可复现的安全、回归和中英映射检查。
 
 ## Runtime 边界

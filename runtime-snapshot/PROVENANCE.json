@@ -1,0 +1,440 @@
+{
+  "schema_version": 1,
+  "snapshot_id": "digital-me-runtime-10.7-openviking-0.5-2026-10-13",
+  "capture_boundary": {
+    "captured_at_utc": "2026-10-13T02:31:43+00:00",
+    "source_repository": "Digital Me local workspace",
+    "source_git_head": "13f0b5084e8b0ed07a11cc4f0fb3c2f945947c6d",
+    "source_worktree_state": "modified_uncommitted",
+    "frozen_raw_source_file_count": 44,
+    "refreshed_from_frozen_paths": [
+      "scripts/activate-digital-me-project.py",
+      "scripts/digital-me-context-pack.py",
+      "scripts/ov-v05-deploy.py",
+      "scripts/ov_v05_router.py",
+      "scripts/test_ov_v05_native_uri.py"
+    ],
+    "supplemental_source_captures": [
+      {
+        "source_path": "scripts/test_ov_v05_native_uri.py",
+        "captured_at_utc": "2026-10-13T02:40:28+00:00",
+        "source_sha256": "28d6594643ca0e3d8ed54a3274a71c39d3f0efc99e7f29f777bdf9dc970c4c1e",
+        "capture_type": "supplemental_direct_validation_test"
+      }
+    ],
+    "previous_capture_copy_time_hashes_retained": false,
+    "note": "source_sha256 values identify the raw bytes frozen at each per-file capture timestamp; export_sha256 identifies the sanitized or authored payload bytes. This refresh establishes exact source hashes for all included source paths. The older pre-refresh activation hash remains unavailable."
+  },
+  "redactions": {
+    "excluded_content": [
+      "Private Persona and Context, business-specific context, run records, and raw materials.",
+      "OpenViking state, production configuration, backups, credentials, tokens, and local MCP configuration."
+    ],
+    "omitted_runtime_files": [
+      "Live hydration integration test.",
+      "Host-specific rollback launchers; documented CLI equivalents are not executed."
+    ],
+    "synthetic_test_data": "Credential-shaped samples in scripts/test_digital_me_recall_audit.py are inert redaction-test inputs, not credentials."
+  },
+  "files": [
+    {
+      "source_path": null,
+      "source_sha256": null,
+      "source_captured_at_utc": null,
+      "export_path": "README.md",
+      "export_sha256": "4e3e789417a8a8cb144b4300006e05fccc70ce923dcbdf8eab2b4580651ef76b",
+      "redactions": []
+    },
+    {
+      "source_path": null,
+      "source_sha256": null,
+      "source_captured_at_utc": null,
+      "export_path": "examples/semantic-refresh-policy.example.json",
+      "export_sha256": "a41344fad91343032bb8b67a7bdda1b414e8bfa7274e8a580e4db852a6c30d58",
+      "redactions": []
+    },
+    {
+      "source_path": null,
+      "source_sha256": null,
+      "source_captured_at_utc": null,
+      "export_path": "examples/sync-policy.example.json",
+      "export_sha256": "0b57b3b073868151520cd8d5b5a8778ecb9d0dcdf241fd32824eb1df9150945d",
+      "redactions": []
+    },
+    {
+      "source_path": "scripts/activate-digital-me-project.py",
+      "source_sha256": "e456ef7eaea11991b56c7b6675c0b388544b7493014eeeb559f42cde5f78de27",
+      "source_captured_at_utc": "2026-10-13T02:31:43+00:00",
+      "export_path": "scripts/activate-digital-me-project.py",
+      "export_sha256": "9318c5e9407d894e7c5f8129ee26a9b2ec1a24380b81060bb683e2d8b3daa8a3",
+      "redactions": [
+        "Personal-named WorkBuddy descriptor generalized.",
+        "Local Team skill identifier normalized."
+      ]
+    },
+    {
+      "source_path": "scripts/build-digital-me-decision-log.py",
+      "source_sha256": "b41439b47e6f3a4f13fb3b69cb5bf5d2f50941ca31880763b9b24db8b127ff77",
+      "source_captured_at_utc": "2026-10-13T02:31:43+00:00",
+      "export_path": "scripts/build-digital-me-decision-log.py",
+      "export_sha256": "b41439b47e6f3a4f13fb3b69cb5bf5d2f50941ca31880763b9b24db8b127ff77",
+      "redactions": []
+    },
+    {
+      "source_path": "scripts/configure-openviking-session-memory.py",
+      "source_sha256": "14b0f35e90d3492fd2665860a5eb39019dd7e9e6ea7556fcca36c8926c8d7f19",
+      "source_captured_at_utc": "2026-10-13T02:31:43+00:00",
+      "export_path": "scripts/configure-openviking-session-memory.py",
+      "export_sha256": "b2f8be26f9612f0f10f82042acaad85f44162dd73438a99040fc7959f1a7d93d",
+      "redactions": []
+    },
+    {
+      "source_path": "scripts/digital-me-context-pack.py",
+      "source_sha256": "bbce4b8e83ed369889be25ee6bf1d6063d5fe84f33bed606e6c2b3062a97c709",
+      "source_captured_at_utc": "2026-10-13T02:31:43+00:00",
+      "export_path": "scripts/digital-me-context-pack.py",
+      "export_sha256": "5cc19bb0cb05143afd84e500e0463c5b5bfa83ae68b6b4acbdf3492cba78d2d0",
+      "redactions": [
+        "Personal absolute paths replaced by explicit runtime path overrides and portable defaults.",
+        "Local Team skill identifier normalized."
+      ]
+    },
+    {
+      "source_path": "scripts/digital-me-context-pack.sh",
+      "source_sha256": "6d878aaea38a11dbc6eb76c2eb23e786083780c8858c2ead06a538b55b1a58bd",
+      "source_captured_at_utc": "2026-10-13T02:31:43+00:00",
+      "export_path": "scripts/digital-me-context-pack.sh",
+      "export_sha256": "6d878aaea38a11dbc6eb76c2eb23e786083780c8858c2ead06a538b55b1a58bd",
+      "redactions": []
+    },
+    {
+      "source_path": "scripts/digital-me-fact-reader.py",
+      "source_sha256": "647984cca003b87d2847e62ca798bb306d5e7d3940a5182c8e94b1add11eab35",
+      "source_captured_at_utc": "2026-10-13T02:31:43+00:00",
+      "export_path": "scripts/digital-me-fact-reader.py",
+      "export_sha256": "c2d0d84e2b281dff77eb090f49e614c856db47d72d1d162f1433e4e9e06157b8",
+      "redactions": []
+    },
+    {
+      "source_path": "scripts/digital-me-recall-hook.py",
+      "source_sha256": "9967bd49c8f9e4df01292b86fb4f55df822eb42b37af5943213911f86dd34b3d",
+      "source_captured_at_utc": "2026-10-13T02:31:43+00:00",
+      "export_path": "scripts/digital-me-recall-hook.py",
+      "export_sha256": "fbff099422daa37cc35a28a339b51ef3b14bf611eadf0f1f6f39b276e2dc79ec",
+      "redactions": []
+    },
+    {
+      "source_path": "scripts/digital-me-session-distill.py",
+      "source_sha256": "3a329a664b3161a8f2935ffddae1f0c68e20ec8432a26f288295b7c27958db28",
+      "source_captured_at_utc": "2026-10-13T02:31:43+00:00",
+      "export_path": "scripts/digital-me-session-distill.py",
+      "export_sha256": "5549cd53772a8c06224ed57517fa349724a56c11dd5093ed959a91eb66cb7310",
+      "redactions": [
+        "Personal-named confirmation option normalized to --operator-confirmed."
+      ]
+    },
+    {
+      "source_path": "scripts/digital-me-session-memory.py",
+      "source_sha256": "98119a4b1104e116b18af543b8e608d96dc4a387c427333ed9fbfd8e417af039",
+      "source_captured_at_utc": "2026-10-13T02:31:43+00:00",
+      "export_path": "scripts/digital-me-session-memory.py",
+      "export_sha256": "2989ee5ec945b9f689ee748777396942b85b81a714fd53b1f6e64e2c2d888470",
+      "redactions": []
+    },
+    {
+      "source_path": "scripts/digital_me_recall_audit.py",
+      "source_sha256": "72e75be0dbee0f5366533561b63025f15ae31be698e52ede21e2c553f6afa67d",
+      "source_captured_at_utc": "2026-10-13T02:31:43+00:00",
+      "export_path": "scripts/digital_me_recall_audit.py",
+      "export_sha256": "72e75be0dbee0f5366533561b63025f15ae31be698e52ede21e2c553f6afa67d",
+      "redactions": []
+    },
+    {
+      "source_path": "scripts/install-digital-me-recall-hooks.py",
+      "source_sha256": "aabf285500a4b4fbd1a6d1aacd89ffc1b3a18809d46030671da3302db1370815",
+      "source_captured_at_utc": "2026-10-13T02:31:43+00:00",
+      "export_path": "scripts/install-digital-me-recall-hooks.py",
+      "export_sha256": "e78b02fd6e1fadf9ec3816fc188c04ac6e06fb69267f56c9e21c91fc20cae4e8",
+      "redactions": []
+    },
+    {
+      "source_path": "scripts/openviking-queue-snapshot.py",
+      "source_sha256": "bf866b1a4e6e646923422c01b982f32e0bd1b6a69dc4b68dddf7679b972b6aa1",
+      "source_captured_at_utc": "2026-10-13T02:31:43+00:00",
+      "export_path": "scripts/openviking-queue-snapshot.py",
+      "export_sha256": "bf866b1a4e6e646923422c01b982f32e0bd1b6a69dc4b68dddf7679b972b6aa1",
+      "redactions": []
+    },
+    {
+      "source_path": "scripts/openviking-semantic-candidates.py",
+      "source_sha256": "0b56e9a7f1b4e839840e2a38185d4e95097cb53e01b2553ed394fe700f7a627f",
+      "source_captured_at_utc": "2026-10-13T02:31:43+00:00",
+      "export_path": "scripts/openviking-semantic-candidates.py",
+      "export_sha256": "2d41799010c54a9529715dcca6a1981c4c6df3252a154cbe2548ee405282bd09",
+      "redactions": []
+    },
+    {
+      "source_path": "scripts/openviking-semantic-report.py",
+      "source_sha256": "90423c9ac46b12c40b996416ed4c9516d0ba4efac8671302467a4a86cc077ce2",
+      "source_captured_at_utc": "2026-10-13T02:31:43+00:00",
+      "export_path": "scripts/openviking-semantic-report.py",
+      "export_sha256": "1ef004e7960e09f0f8c7406afc5a7b790c02f21d4463d80c8896cf7e0ac5a192",
+      "redactions": []
+    },
+    {
+      "source_path": "scripts/ov-v05-controller.py",
+      "source_sha256": "8ee3e7eae89b18ba706c411cafc581a5495a3518a5ecd0e97f1dfb715b279e2d",
+      "source_captured_at_utc": "2026-10-13T02:31:43+00:00",
+      "export_path": "scripts/ov-v05-controller.py",
+      "export_sha256": "8ee3e7eae89b18ba706c411cafc581a5495a3518a5ecd0e97f1dfb715b279e2d",
+      "redactions": []
+    },
+    {
+      "source_path": "scripts/ov-v05-deploy.py",
+      "source_sha256": "8bb15baf0a968753940c65ef6cb02a74b571ff0c7cf0dbbd2f85f8b8f01dd915",
+      "source_captured_at_utc": "2026-10-13T02:31:43+00:00",
+      "export_path": "scripts/ov-v05-deploy.py",
+      "export_sha256": "a9dc32da2f090aaaee90a31cd51578f5047a0701abed2f40a49b5f76ecfa6c49",
+      "redactions": [
+        "Personal absolute paths, LaunchAgent labels, and host-specific Python paths normalized to portable overrides.",
+        "Path in generated status shim made relative to its own script directory."
+      ]
+    },
+    {
+      "source_path": "scripts/ov-v05-materials.py",
+      "source_sha256": "99197e959d066a9e57e3de848afac0fe58f5abe8df66f3b2bdafc5629a664f45",
+      "source_captured_at_utc": "2026-10-13T02:31:43+00:00",
+      "export_path": "scripts/ov-v05-materials.py",
+      "export_sha256": "a38a325236c3b255ff4b533a9cac80ac9291ec145d06d54eef679d6c50248b6d",
+      "redactions": []
+    },
+    {
+      "source_path": "scripts/ov-v05-query.py",
+      "source_sha256": "32853aba255276ff28252c5bc68af76f6cad4c297d8cde489ba9647f94c07fc8",
+      "source_captured_at_utc": "2026-10-13T02:31:43+00:00",
+      "export_path": "scripts/ov-v05-query.py",
+      "export_sha256": "32853aba255276ff28252c5bc68af76f6cad4c297d8cde489ba9647f94c07fc8",
+      "redactions": []
+    },
+    {
+      "source_path": "scripts/ov-v05-semantic.py",
+      "source_sha256": "613ecb76ac2e4875b500920bc9fd5fa4c47745c21e9f7598fab21f22c474f6a8",
+      "source_captured_at_utc": "2026-10-13T02:31:43+00:00",
+      "export_path": "scripts/ov-v05-semantic.py",
+      "export_sha256": "d6b588921a5fe5d2552a0d24acd4433f2a917ba36f95c3ce9b7071a48f4f4775",
+      "redactions": []
+    },
+    {
+      "source_path": "scripts/ov_v05_router.py",
+      "source_sha256": "d7961e278c705b8f6028f63938fb4c2b2eae9066715831df2a5aea75b9c7e0b2",
+      "source_captured_at_utc": "2026-10-13T02:31:43+00:00",
+      "export_path": "scripts/ov_v05_router.py",
+      "export_sha256": "d87144b3f1ba5ac4c8a39e9b5c3ce566ef17095bc295f1dd0d0af6cb56bc6438",
+      "redactions": [
+        "Personal absolute paths and host-specific Python path normalized to portable overrides."
+      ]
+    },
+    {
+      "source_path": "scripts/refresh-digital-me-activated-projects.py",
+      "source_sha256": "c0dc5d5d5561df33dfcc07bb4370e2ccfc4515e160b167558b0d052cdc9d58e3",
+      "source_captured_at_utc": "2026-10-13T02:31:43+00:00",
+      "export_path": "scripts/refresh-digital-me-activated-projects.py",
+      "export_sha256": "70f72a33d0bc15c167f9144916b02d9443636b7eee256b4d62ef7d9292f38380",
+      "redactions": []
+    },
+    {
+      "source_path": "scripts/resolve-codex-luna-model.py",
+      "source_sha256": "26a65aa0dc75b7042aaf42685ac0a555fde88fce8294a48c8fae6c8818507b4c",
+      "source_captured_at_utc": "2026-10-13T02:31:43+00:00",
+      "export_path": "scripts/resolve-codex-luna-model.py",
+      "export_sha256": "26a65aa0dc75b7042aaf42685ac0a555fde88fce8294a48c8fae6c8818507b4c",
+      "redactions": []
+    },
+    {
+      "source_path": "scripts/start-openviking-screen.sh",
+      "source_sha256": "cc159ff7686162160f6e7ac8db7e34262a17f78a68190a06bd767ca0439881af",
+      "source_captured_at_utc": "2026-10-13T02:31:43+00:00",
+      "export_path": "scripts/start-openviking-screen.sh",
+      "export_sha256": "d3d801b7df2ac7220e7ead9e3d4f71867309c5966eece9855ef4932e1b34a14e",
+      "redactions": []
+    },
+    {
+      "source_path": "scripts/start-openviking.sh",
+      "source_sha256": "0b877a729c7db699e4da8cea07c729c1fad528728e481a5404cb6060a789f8c6",
+      "source_captured_at_utc": "2026-10-13T02:31:43+00:00",
+      "export_path": "scripts/start-openviking.sh",
+      "export_sha256": "eb792bd1aa0e1f2b243078e2e4950689b25386c3fff97fd12a1f8d9e6493cc12",
+      "redactions": []
+    },
+    {
+      "source_path": "scripts/status-openviking-semantic-maintenance.sh",
+      "source_sha256": "eb01df773baa3a683156e2199dd1e9837764e5f96393db8fb2f4cdf6cb9317dd",
+      "source_captured_at_utc": "2026-10-13T02:31:43+00:00",
+      "export_path": "scripts/status-openviking-semantic-maintenance.sh",
+      "export_sha256": "e4b5092668ab3067a3fac73956d770fa5c2ac7a2f267f363229e838a49dcba55",
+      "redactions": []
+    },
+    {
+      "source_path": "scripts/status-openviking.sh",
+      "source_sha256": "689a7fe2a3412583fc7ff8fc5926489e51d2d9efca0c6e06619bd526d5ae1aad",
+      "source_captured_at_utc": "2026-10-13T02:31:43+00:00",
+      "export_path": "scripts/status-openviking.sh",
+      "export_sha256": "407f89b0164517c6d6f2be439d0369e59cfa3df3642d6c0702fc8b854fcd82c7",
+      "redactions": []
+    },
+    {
+      "source_path": "scripts/sync-digital-me-openviking.py",
+      "source_sha256": "4d146918812f05be1a469db24f783d9477a13dfab37c15f0e5d370b171484645",
+      "source_captured_at_utc": "2026-10-13T02:31:43+00:00",
+      "export_path": "scripts/sync-digital-me-openviking.py",
+      "export_sha256": "46fedb741aabb913af13350fbd91cae4971bb89bdbb0257ef1ec0ef5cb6f89f0",
+      "redactions": []
+    },
+    {
+      "source_path": "scripts/test_activate_digital_me_project.py",
+      "source_sha256": "3ba85e23702e8724a73e8c018c874006622d26f7217fd405e6e51ee9d718243e",
+      "source_captured_at_utc": "2026-10-13T02:31:43+00:00",
+      "export_path": "scripts/test_activate_digital_me_project.py",
+      "export_sha256": "8499a8902377ecb6705c4d875b64ed464721679e7ceeb8d6cffa15d8faf5d01c",
+      "redactions": []
+    },
+    {
+      "source_path": "scripts/test_digital_me_context_pack_audit.py",
+      "source_sha256": "19bcf242916288f6988b4893f230580f0b06e09f8220579e635d012c7a0a946a",
+      "source_captured_at_utc": "2026-10-13T02:31:43+00:00",
+      "export_path": "scripts/test_digital_me_context_pack_audit.py",
+      "export_sha256": "19bcf242916288f6988b4893f230580f0b06e09f8220579e635d012c7a0a946a",
+      "redactions": []
+    },
+    {
+      "source_path": "scripts/test_digital_me_fact_reader.py",
+      "source_sha256": "56f9ce7373eee4842ebb5a46ed61e669a599361e7b652105204dbf4750f78252",
+      "source_captured_at_utc": "2026-10-13T02:31:43+00:00",
+      "export_path": "scripts/test_digital_me_fact_reader.py",
+      "export_sha256": "56f9ce7373eee4842ebb5a46ed61e669a599361e7b652105204dbf4750f78252",
+      "redactions": []
+    },
+    {
+      "source_path": "scripts/test_digital_me_recall_audit.py",
+      "source_sha256": "2060e91a3b495f93cf5bb9b86a143b5134a70dc6cc772d63498f78038a1b8d84",
+      "source_captured_at_utc": "2026-10-13T02:31:43+00:00",
+      "export_path": "scripts/test_digital_me_recall_audit.py",
+      "export_sha256": "959e866df641f4002dc5dcf1a37e7874e95c5690ee30076df0d92335c81f9809",
+      "redactions": [
+        "Credential-shaped strings are inert redaction-test inputs, explicitly labeled in-file."
+      ]
+    },
+    {
+      "source_path": "scripts/test_digital_me_recall_hook.py",
+      "source_sha256": "0f1fe8372dfd9488cdca19d82f31ba4829b7e38971e88908998f2e745ca2af32",
+      "source_captured_at_utc": "2026-10-13T02:31:43+00:00",
+      "export_path": "scripts/test_digital_me_recall_hook.py",
+      "export_sha256": "0f1fe8372dfd9488cdca19d82f31ba4829b7e38971e88908998f2e745ca2af32",
+      "redactions": []
+    },
+    {
+      "source_path": "scripts/test_digital_me_session_distill.py",
+      "source_sha256": "c89ff1ceb1befccc5ed3facb00a94447a307f0000b57ac61e03bc15474f262f0",
+      "source_captured_at_utc": "2026-10-13T02:31:43+00:00",
+      "export_path": "scripts/test_digital_me_session_distill.py",
+      "export_sha256": "58f11edcc7db6950813fc6e609bfc3c7f87aed6a475a67712ad49e472b8ff306",
+      "redactions": []
+    },
+    {
+      "source_path": "scripts/test_digital_me_session_memory.py",
+      "source_sha256": "9dd268b5da569c8303af02e892114595149c24619e74b4bc0501a20a6b09511c",
+      "source_captured_at_utc": "2026-10-13T02:31:43+00:00",
+      "export_path": "scripts/test_digital_me_session_memory.py",
+      "export_sha256": "6195103970693b247a37c7d65efaafb3c6737020f5f33a4158eca2706818488c",
+      "redactions": []
+    },
+    {
+      "source_path": "scripts/test_openviking_semantic_candidates.py",
+      "source_sha256": "aaf163de4efb0f945183f23f9678c787058eddb3392ae50421a533280c4eb488",
+      "source_captured_at_utc": "2026-10-13T02:31:43+00:00",
+      "export_path": "scripts/test_openviking_semantic_candidates.py",
+      "export_sha256": "aaf163de4efb0f945183f23f9678c787058eddb3392ae50421a533280c4eb488",
+      "redactions": []
+    },
+    {
+      "source_path": "scripts/test_openviking_semantic_report.py",
+      "source_sha256": "0f91b9c7b13a7f9dbba3aec3059020655c2a2957ce40eeff4335b56b8233d9c8",
+      "source_captured_at_utc": "2026-10-13T02:31:43+00:00",
+      "export_path": "scripts/test_openviking_semantic_report.py",
+      "export_sha256": "0f91b9c7b13a7f9dbba3aec3059020655c2a2957ce40eeff4335b56b8233d9c8",
+      "redactions": []
+    },
+    {
+      "source_path": "scripts/test_ov_v05_controller.py",
+      "source_sha256": "f56d937b41ecb1758714de6e3cf3488785f8beb51fa8e19e3e9c2b7c34911cd5",
+      "source_captured_at_utc": "2026-10-13T02:31:43+00:00",
+      "export_path": "scripts/test_ov_v05_controller.py",
+      "export_sha256": "f56d937b41ecb1758714de6e3cf3488785f8beb51fa8e19e3e9c2b7c34911cd5",
+      "redactions": []
+    },
+    {
+      "source_path": "scripts/test_ov_v05_deploy_native.py",
+      "source_sha256": "af8123e4d969f1be445a9726c56429315fb8353b3d42e2d12a13a1f346152fb6",
+      "source_captured_at_utc": "2026-10-13T02:31:43+00:00",
+      "export_path": "scripts/test_ov_v05_deploy_native.py",
+      "export_sha256": "af8123e4d969f1be445a9726c56429315fb8353b3d42e2d12a13a1f346152fb6",
+      "redactions": []
+    },
+    {
+      "source_path": "scripts/test_ov_v05_native_uri.py",
+      "source_sha256": "28d6594643ca0e3d8ed54a3274a71c39d3f0efc99e7f29f777bdf9dc970c4c1e",
+      "source_captured_at_utc": "2026-10-13T02:40:28+00:00",
+      "export_path": "scripts/test_ov_v05_native_uri.py",
+      "export_sha256": "28d6594643ca0e3d8ed54a3274a71c39d3f0efc99e7f29f777bdf9dc970c4c1e",
+      "redactions": []
+    },
+    {
+      "source_path": "scripts/test_ov_v05_query.py",
+      "source_sha256": "bbca8329b8bef9d73dc1c99a8e6496d7ac451cec2595078d86526e2daa0b43ef",
+      "source_captured_at_utc": "2026-10-13T02:31:43+00:00",
+      "export_path": "scripts/test_ov_v05_query.py",
+      "export_sha256": "bbca8329b8bef9d73dc1c99a8e6496d7ac451cec2595078d86526e2daa0b43ef",
+      "redactions": []
+    },
+    {
+      "source_path": "scripts/test_ov_v05_semantic.py",
+      "source_sha256": "1910fa3518918c0a552aa199b882f75f78dc6a917df422fc3cdc16a5d0662d65",
+      "source_captured_at_utc": "2026-10-13T02:31:43+00:00",
+      "export_path": "scripts/test_ov_v05_semantic.py",
+      "export_sha256": "1910fa3518918c0a552aa199b882f75f78dc6a917df422fc3cdc16a5d0662d65",
+      "redactions": []
+    },
+    {
+      "source_path": "scripts/test_refresh_digital_me_activated_projects.py",
+      "source_sha256": "b80d3d04cf263ce181def47c5d083540c4c4b5923cba1d6739217a15b43c847c",
+      "source_captured_at_utc": "2026-10-13T02:31:43+00:00",
+      "export_path": "scripts/test_refresh_digital_me_activated_projects.py",
+      "export_sha256": "f227c0ed6d0efe2305d33001c6b7ded326225924e9741713e4434a791e3732f1",
+      "redactions": []
+    },
+    {
+      "source_path": "scripts/test_resolve_codex_luna_model.py",
+      "source_sha256": "5e40546f56546cc0bbd38a3109d364dcf233988c2b9f525cb1f9177c824923d8",
+      "source_captured_at_utc": "2026-10-13T02:31:43+00:00",
+      "export_path": "scripts/test_resolve_codex_luna_model.py",
+      "export_sha256": "35755f091be2804f5aeaef06cf8bc8f2e76d5bada7fefa9c9f5fe682da5d3e6a",
+      "redactions": []
+    },
+    {
+      "source_path": "scripts/test_sync_digital_me_openviking.py",
+      "source_sha256": "7e99f7071090f6b7a1b55b985fdb8e89136d41cad12a315988acbcacfa45b999",
+      "source_captured_at_utc": "2026-10-13T02:31:43+00:00",
+      "export_path": "scripts/test_sync_digital_me_openviking.py",
+      "export_sha256": "7e99f7071090f6b7a1b55b985fdb8e89136d41cad12a315988acbcacfa45b999",
+      "redactions": []
+    },
+    {
+      "source_path": null,
+      "source_sha256": null,
+      "source_captured_at_utc": null,
+      "export_path": "verify-snapshot.py",
+      "export_sha256": "606a46edb7c032334ff5a541a5d6de58ca6216b4d76631e6cfe22b023e983dbd",
+      "redactions": []
+    }
+  ]
+}

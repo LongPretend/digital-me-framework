@@ -1,0 +1,36 @@
+{
+  "version": 1,
+  "phase": "observe",
+  "candidate_threshold": 7,
+  "limits": {
+    "observe": 0,
+    "mvp": 2,
+    "stable": 10
+  },
+  "auto_allowlist": [],
+  "confirmation_required": [
+    {
+      "glob": "private/**",
+      "reason": "private_material"
+    }
+  ],
+  "high_impact_terms": [],
+  "excluded_path_parts": [
+    "raw",
+    "archive",
+    "transcript",
+    "receipt",
+    "logs",
+    "credentials",
+    "secrets"
+  ],
+  "recall_gap": {
+    "lookback_days": 30,
+    "low_selected_score": 0.45,
+    "trigger_terms": [
+      "gap",
+      "ambiguity",
+      "error"
+    ]
+  }
+}

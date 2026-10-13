@@ -1,0 +1,15 @@
+{
+  "version": 3,
+  "workspace_rules": [],
+  "private_rules": [],
+  "run_basenames": [],
+  "excluded_path_parts": [
+    "raw",
+    "archive",
+    "transcript",
+    "credentials",
+    "secrets"
+  ],
+  "max_file_bytes": 1048576,
+  "metadata_template_version": 3
+}

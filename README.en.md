@@ -51,6 +51,7 @@ python3 scripts/install.py openviking-check \
 - `docs/runtime-contract-v10.3.zh-CN.md`: Chinese-first translation of the same contract.
 - `docs/README.en.md`: English documentation index; the default index is [`docs/README.md`](docs/README.md).
 - `BASELINE-MANIFEST.json`: included/excluded boundary, source identity, checksums, validation record, and language metadata.
+- `runtime-snapshot/`: sanitized runtime 10.7 / OpenViking 0.5 source snapshot, inert policy examples, provenance, and checksums; Starter 4.1.0 remains unchanged. See the [runtime snapshot](runtime-snapshot/README.md).
 - `.github/workflows/validate.yml`: reproducible safety, regression, and localization checks.
 
 ## Runtime boundary
