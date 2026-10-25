@@ -18,6 +18,58 @@ INSTALLER = Path(__file__).resolve().with_name("activate-digital-me-project.py")
 BEGIN = b"<!-- BEGIN DIGITAL ME ACTIVATION -->"
 END = b"<!-- END DIGITAL ME ACTIVATION -->"
 VERSION_PATTERN = re.compile(rb"DIGITAL ME ACTIVATION VERSION:\s*([0-9]+(?:\.[0-9]+)?)")
+V10_9_ADAPTER_REQUIRED = (
+    b"Canonical contract: `.digital-me/runtime-manifest.md`",
+)
+V10_9_MANIFEST_REQUIRED = (
+    "Main Agent 默认端到端负责".encode("utf-8"),
+    "bounded execution gate".encode("utf-8"),
+    "luna_executor".encode("utf-8"),
+    "每 turn 最多一个 Luna".encode("utf-8"),
+    "source/write/readback".encode("utf-8"),
+    "missed_distillation".encode("utf-8"),
+    "exit 0".encode("utf-8"),
+    "空 stdout".encode("utf-8"),
+    "不阻塞任务".encode("utf-8"),
+    "Digital Me 更新建议".encode("utf-8"),
+    "Session Memory".encode("utf-8"),
+    "lifecycle plugin".encode("utf-8"),
+)
+V10_8_REQUIRED = (
+    b"DIGITAL ME ACTIVATION VERSION: 10.8",
+    b"GPT-5.6 Sol",
+    b"GPT-6 Sol",
+    b"GPT-6.1 Sol",
+    b"GPT-6 Astra",
+    b"GPT-5.6 Luna",
+    b"GPT-6 Luna",
+    "回退".encode("utf-8"),
+    b"DIRECT_EXECUTION",
+    "主 Agent 默认端到端负责".encode("utf-8"),
+    "scope 清晰".encode("utf-8"),
+    "可独立验收".encode("utf-8"),
+    "bounded execution gate".encode("utf-8"),
+    "必须自动委派".encode("utf-8"),
+    "Routing receipt".encode("utf-8"),
+    "每个 turn 最多创建一个".encode("utf-8"),
+    "独立并行".encode("utf-8"),
+    "输出隔离".encode("utf-8"),
+    "成熟批量 skill".encode("utf-8"),
+    "独立交叉验证".encode("utf-8"),
+    "立即阻塞主流程".encode("utf-8"),
+    "强耦合".encode("utf-8"),
+    "纯问答".encode("utf-8"),
+    "同一资产并发写".encode("utf-8"),
+    "高风险或不可逆写入".encode("utf-8"),
+    b"source/write/readback",
+    b"Session Capture",
+    b"context-pack",
+    b"distillation receipt",
+    b"missed_distillation",
+    "不阻塞任务".encode("utf-8"),
+    "不输出补录命令或伪造 receipt".encode("utf-8"),
+    "Digital Me 更新建议".encode("utf-8"),
+)
 EXCLUDED_PROJECTS = {Path("/Users/operator/Documents/Example Digital Employee")}
 SKIP_DIRS = {
     ".git",
@@ -176,43 +228,33 @@ def run_installer(project: Path, flag: str) -> subprocess.CompletedProcess[str]:
     )
 
 
-def routing_check(payload: bytes) -> tuple[bool, str | None]:
-    required = [
-        b"DIGITAL ME ACTIVATION VERSION: 10.8",
-        b"GPT-5.6 Sol",
-        b"GPT-6 Sol",
-        b"GPT-6.1 Sol",
-        b"GPT-6 Astra",
-        b"GPT-5.6 Luna",
-        b"GPT-6 Luna",
-        "回退".encode("utf-8"),
-        b"DIRECT_EXECUTION",
-        "主 Agent 默认端到端负责".encode("utf-8"),
-        "scope 清晰".encode("utf-8"),
-        "可独立验收".encode("utf-8"),
-        "bounded execution gate".encode("utf-8"),
-        "必须自动委派".encode("utf-8"),
-        "Routing receipt".encode("utf-8"),
-        "每个 turn 最多创建一个".encode("utf-8"),
-        "独立并行".encode("utf-8"),
-        "输出隔离".encode("utf-8"),
-        "成熟批量 skill".encode("utf-8"),
-        "独立交叉验证".encode("utf-8"),
-        "立即阻塞主流程".encode("utf-8"),
-        "强耦合".encode("utf-8"),
-        "纯问答".encode("utf-8"),
-        "同一资产并发写".encode("utf-8"),
-        "高风险或不可逆写入".encode("utf-8"),
-        b"source/write/readback",
-        b"Session Capture",
-        b"context-pack",
-        b"distillation receipt",
-        b"missed_distillation",
-        "不阻塞任务".encode("utf-8"),
-        "不输出补录命令或伪造 receipt".encode("utf-8"),
-        "Digital Me 更新建议".encode("utf-8"),
-    ]
-    missing = [item.decode("utf-8") for item in required if item not in payload]
+def version_tuple(value: str) -> tuple[int, ...]:
+    return tuple(int(part) for part in value.split("."))
+
+
+def routing_check(payload: bytes, manifest: bytes | None = None) -> tuple[bool, str | None]:
+    match = VERSION_PATTERN.search(payload)
+    version_text = match.group(1).decode("utf-8") if match else None
+    if version_text and version_tuple(version_text) >= (10, 9):
+        missing = [
+            item.decode("utf-8")
+            for item in V10_9_ADAPTER_REQUIRED
+            if item not in payload
+        ]
+        if missing:
+            return False, "adapter_tokens_missing:" + ",".join(missing)
+        if manifest is None:
+            return False, "runtime_manifest_missing"
+        required = (
+            f"Runtime contract version: `v{version_text}`".encode("utf-8"),
+            *V10_9_MANIFEST_REQUIRED,
+        )
+        missing = [item.decode("utf-8") for item in required if item not in manifest]
+        return (
+            not missing,
+            None if not missing else "routing_tokens_missing:" + ",".join(missing),
+        )
+    missing = [item.decode("utf-8") for item in V10_8_REQUIRED if item not in payload]
     return (not missing, None if not missing else "routing_tokens_missing:" + ",".join(missing))
 
 
@@ -253,6 +295,11 @@ def refresh_one(agents_path: Path, dry_run: bool) -> dict[str, Any]:
         return result
 
     after = agents_path.read_bytes()
+    manifest_path = project / ".digital-me/runtime-manifest.md"
+    try:
+        manifest = manifest_path.read_bytes() if manifest_path.is_file() else None
+    except OSError:
+        manifest = None
     try:
         after_outside = outside_block(after)
         result["new_version"] = version(after)
@@ -270,7 +317,7 @@ def refresh_one(agents_path: Path, dry_run: bool) -> dict[str, Any]:
 
     checked = run_installer(project, "--check")
     result["activation_check"] = "pass" if checked.returncode == 0 else "fail"
-    route_ok, route_reason = routing_check(after)
+    route_ok, route_reason = routing_check(after, manifest)
     result["routing_check"] = "pass" if route_ok else "fail"
     result["unmanaged_content_unchanged"] = (
         preservation_before == preservation_snapshot(project)

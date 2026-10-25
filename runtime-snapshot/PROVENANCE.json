@@ -14,6 +14,18 @@
     ],
     "note": "Source scripts only. Embedded policy templates are code; no canonical private content is copied."
   },
+  "post_export_patch": {
+    "date": "2026-10-25",
+    "reason": "Fix the legacy multi-project refresher for v10.9 compact manifest routing and remove a random temp-directory flake in session-memory tests.",
+    "export_paths": [
+      "README.md",
+      "VALIDATION.json",
+      "scripts/refresh-digital-me-activated-projects.py",
+      "scripts/test_refresh_digital_me_activated_projects.py",
+      "scripts/test_digital_me_session_memory.py"
+    ],
+    "note": "source_sha256 remains the frozen source hash; export_sha256 reflects the post-export payload."
+  },
   "files": [
     {
       "source_path": "DIGITAL_ME_AGENT_ACTIVATION.md",
@@ -258,10 +270,11 @@
       "source_sha256": "fe61a4437b5970a5278fe01e00e6d64dc15ec4bdc06eb5b165467e889dcfa1a0",
       "source_captured_at_utc": "2026-10-25T06:17:43.552923+00:00",
       "export_path": "scripts/refresh-digital-me-activated-projects.py",
-      "export_sha256": "84ee92a70e116491949171ad4e5d650770a4ae1ad310f76c7b2b7e0406194d14",
+      "export_sha256": "2c061dcc87d6827293947a5f7f7f9703f9ad1282931a805f7c015f4b5594ec0d",
       "redactions": [
         "Neutralize personal path, identity, or team identifier"
-      ]
+      ],
+      "post_export_patch": "Post-export: v10.9 compact manifest routing validation"
     },
     {
       "source_path": "scripts/resolve-codex-luna-model.py",
@@ -393,10 +406,11 @@
       "source_sha256": "9dd268b5da569c8303af02e892114595149c24619e74b4bc0501a20a6b09511c",
       "source_captured_at_utc": "2026-10-25T06:17:43.552923+00:00",
       "export_path": "scripts/test_digital_me_session_memory.py",
-      "export_sha256": "813cb5f4ec58cda613d13d7e6e53bbce1c1d1b535e49fd9e79393882b8a03f5c",
+      "export_sha256": "72bd24a3bc9e8317ced41a8d30e7221bdc13451e2e615e63c29ff283967b09ff",
       "redactions": [
         "Neutralize personal path, identity, or team identifier"
-      ]
+      ],
+      "post_export_patch": "Post-export: scratch-safe temporary directory prefixes"
     },
     {
       "source_path": "scripts/test_openviking_semantic_candidates.py",
@@ -467,10 +481,11 @@
       "source_sha256": "b80d3d04cf263ce181def47c5d083540c4c4b5923cba1d6739217a15b43c847c",
       "source_captured_at_utc": "2026-10-25T06:17:43.552923+00:00",
       "export_path": "scripts/test_refresh_digital_me_activated_projects.py",
-      "export_sha256": "583840f62eec4658f9ae5bbb32a4abdbda3dbba9abb3d9860b559e630ca75916",
+      "export_sha256": "a9f81df4211889eef0c2027fd41bcbd9fd4acc170961b447e00d9efa2b56e217",
       "redactions": [
         "Inject synthetic runtime fixture; retain original assertions"
-      ]
+      ],
+      "post_export_patch": "Post-export: manifest-based routing tests"
     },
     {
       "source_path": "scripts/test_resolve_codex_luna_model.py",
@@ -495,20 +510,22 @@
       "source_sha256": null,
       "source_captured_at_utc": null,
       "export_path": "README.md",
-      "export_sha256": "ce5bc5c3fb99ecbfa7e19d3d33d3f82a49b32e3bc8a86c93448cab11123b29f2",
+      "export_sha256": "376e848106fb6f4609417e588ffac11669503c615ae4c65bb8f060ede04b7955",
       "redactions": [
         "Authored or retained generic publication artifact"
-      ]
+      ],
+      "post_export_patch": "Post-export: validation and patch notes updated"
     },
     {
       "source_path": null,
       "source_sha256": null,
       "source_captured_at_utc": null,
       "export_path": "VALIDATION.json",
-      "export_sha256": "16275d03867271556978c7b1fc34786db8f8bd9e4235dc9e37b29793112d4ced",
+      "export_sha256": "024d06d840ad518380ab8354e3e83f4469a71f1b4bd92422d37c185494582f94",
       "redactions": [
         "Authored or retained generic publication artifact"
-      ]
+      ],
+      "post_export_patch": "Post-export: validation results and patch notes updated"
     },
     {
       "source_path": null,

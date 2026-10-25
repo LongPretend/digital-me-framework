@@ -5,15 +5,15 @@
   "shell_syntax_checks": 5,
   "snapshot_tests": {
     "run": 305,
-    "passed": 304,
-    "failed": 1
+    "passed": 305,
+    "failed": 0,
+    "stable_reruns": 3
   },
   "starter_unittests": {
     "run": 13,
     "passed": 13
   },
   "starter_validation_scripts": 5,
-  "known_failure": "Legacy multi-project refresher requires v10.8 inline routing tokens; v10.9 uses compact manifest reference. Original assertion retained.",
   "checks": [
     {
       "command": [
@@ -193,7 +193,7 @@
         "python3",
         "test_refresh_digital_me_activated_projects.py"
       ],
-      "passed": false,
+      "passed": true,
       "tests": 4
     },
     {
@@ -272,5 +272,16 @@
       "passed": true,
       "tests": 13
     }
-  ]
+  ],
+  "validated_with": "Python 3.12",
+  "post_export_patch": {
+    "date": "2026-10-25",
+    "note": "Post-export fixes to the captured payload; PROVENANCE.json keeps frozen source hashes and records updated export hashes.",
+    "changes": [
+      "refresh-digital-me-activated-projects.py validates the v10.9 compact adapter reference and .digital-me/runtime-manifest.md instead of v10.8 inline routing tokens",
+      "test_refresh_digital_me_activated_projects.py covers manifest-based routing and missing-manifest fail-closed behavior",
+      "test_digital_me_session_memory.py uses scratch-safe temporary-directory prefixes to remove random temp-name flakes"
+    ],
+    "result": "Full snapshot suite re-run three times: 305/305 passed each time"
+  }
 }

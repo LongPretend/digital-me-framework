@@ -12,7 +12,7 @@ Language: [中文（默认）](README.md) · **English** · [English root README
 
 ## Runtime snapshot (v10.9)
 
-- [`../runtime-snapshot/README.md`](../runtime-snapshot/README.md): sanitized 2026-10-25 runtime v10.9 / OpenViking 0.5.1.1 source snapshot, validation results, and known limitations. The directory is frozen at export time; its README keeps the export-time description, and the root README is authoritative for current state.
+- [`../runtime-snapshot/README.md`](../runtime-snapshot/README.md): sanitized 2026-10-25 runtime v10.9 / OpenViking 0.5.1.1 source snapshot, validation results, and known limitations. The directory uses the export as its baseline; post-export fixes, validation, and hash updates are recorded in the snapshot README and provenance.
 - [`../runtime-snapshot/DIGITAL_ME_AGENT_ACTIVATION.md`](../runtime-snapshot/DIGITAL_ME_AGENT_ACTIVATION.md): v10.9 local-agent activation card (Chinese-only operational document).
 - [`../runtime-snapshot/VALIDATION.json`](../runtime-snapshot/VALIDATION.json): snapshot test and validation record.
 
