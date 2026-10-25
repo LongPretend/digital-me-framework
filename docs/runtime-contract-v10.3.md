@@ -2,6 +2,8 @@
 
 This document describes the portable contract implemented by Digital Employee Starter V4.1.0. It is intentionally generic and contains no personal profile or project state.
 
+> Scope: this contract applies to the installable Starter V4.1.0. The review-only v10.9 runtime snapshot is documented separately in [`../runtime-snapshot/README.md`](../runtime-snapshot/README.md).
+
 ## Purpose
 
 Provide a reusable, agent-agnostic local runtime that loads only the context needed for a task, keeps private material local, records auditable task state, and remains usable without a vector service.

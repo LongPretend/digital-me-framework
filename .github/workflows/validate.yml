@@ -33,3 +33,9 @@ jobs:
         run: |
           python -B assets/starter-template/tests/check-package-safety.py
           python -B -m unittest discover -s assets/starter-template/tests -p 'test_*.py'
+
+      - name: Verify runtime snapshot checksums
+        run: python -B runtime-snapshot/verify-snapshot.py
+        # Full snapshot tests are not run yet: one legacy refresher assertion
+        # still expects the v10.8 inline routing tokens documented in
+        # runtime-snapshot/README.md.

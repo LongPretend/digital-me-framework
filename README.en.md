@@ -4,15 +4,22 @@ Portable baseline for the local-first Digital Employee runtime.
 
 Language: [中文（默认）](README.md) · **English** · [Documentation index](docs/README.en.md)
 
-- Runtime contract: v10.3
-- Digital Employee Starter: v4.1.0
-- Snapshot date: 2026-08-31
+- Digital Employee Starter: v4.1.0 (runtime contract v10.3)
+- Latest runtime snapshot: v10.9 (OpenViking 0.5.1.1, 2026-10-25)
+- Initial baseline: 2026-08-31
 - Repository: `LongPretend/digital-me-framework` (private)
 - Chinese documentation release: zh-CN-1.0.0
 
 This repository contains reusable framework source. It is not a copy of a personal Digital Me workspace and does not contain real Persona, business context, session data, credentials, or local OpenViking state. Code identifiers, CLI/API names, and compatibility interfaces remain in English so the V4.1.0 behavior is unchanged.
 
+The repository contains two distinct artifacts; do not mix their entrypoints:
+
+- `digital-employee-starter/`: the installable Starter 4.1.0, driven by `scripts/install.py`, with the target workspace typically `$HOME/Documents/Digital Employee`.
+- `runtime-snapshot/`: a review-only v10.9 source snapshot, driven by `scripts/activate-digital-me-project.py`, using the placeholder Digital Me root `/path/to/Digital Me`. It is not an installer and does not upgrade the Starter to v10.9.
+
 ## Quick start
+
+Quick start requires Python 3.10 or newer (CI uses Python 3.11). If the local `python3` is older, invoke an explicit entrypoint such as `python3.12`.
 
 Run the portable Team Skill entrypoint from `digital-employee-starter/`:
 
@@ -47,21 +54,28 @@ python3 scripts/install.py openviking-check \
 ## Repository layout
 
 - `digital-employee-starter/`: complete V4.1.0 agent-agnostic release, including Core, Local Index, Proposal Gate, exact-turn receipt, Skill Registry, optional OpenViking, three thin adapters, templates, migration notes, and tests.
-- `docs/runtime-contract-v10.3.md`: portable description of the current runtime contract.
+- `docs/runtime-contract-v10.3.md`: portable contract for Starter 4.1.0.
 - `docs/runtime-contract-v10.3.zh-CN.md`: Chinese-first translation of the same contract.
 - `docs/README.en.md`: English documentation index; the default index is [`docs/README.md`](docs/README.md).
-- `BASELINE-MANIFEST.json`: included/excluded boundary, source identity, checksums, validation record, and language metadata.
-- `runtime-snapshot/`: sanitized runtime 10.7 / OpenViking 0.5 source snapshot, inert policy examples, provenance, and checksums; Starter 4.1.0 remains unchanged. See the [runtime snapshot](runtime-snapshot/README.md).
-- `.github/workflows/validate.yml`: reproducible safety, regression, and localization checks.
+- `BASELINE-MANIFEST.json`: included/excluded boundary, source identity, checksums, validation record, language metadata, and latest snapshot metadata.
+- `runtime-snapshot/`: sanitized 2026-10-25 runtime v10.9 / OpenViking 0.5.1.1 source snapshot, inert policy examples, provenance, checksums, and [validation](runtime-snapshot/VALIDATION.json); Starter 4.1.0 remains unchanged and this directory is frozen at export time.
+- `runtime-snapshot/DIGITAL_ME_AGENT_ACTIVATION.md`: v10.9 local-agent activation card covering activation order, receipt hooks, and readback requirements (Chinese-only operational document).
+- `.github/workflows/validate.yml`: reproducible Starter safety, regression, and localization checks plus runtime-snapshot checksum verification.
 
 ## Runtime boundary
 
-The framework is local-first. Canonical Markdown and formal sources take priority over Local Index and optional OpenViking recall. Private material stays in the user's local private layer. Session Memory is off in Core-only mode and may be enabled only after the optional local OpenViking runtime is explicitly verified.
+Starter 4.1.0 is local-first. Canonical Markdown and formal sources take priority over Local Index and optional OpenViking recall. Private material stays in the user's local private layer. Session Memory is off in the Starter's Core-only mode and may be enabled only after the optional local OpenViking runtime is explicitly verified.
 
 External repositories, Team GitLab, Team OpenViking, publishing, and production writes are outside the installer default and require explicit authorization. If a target file, managed block, checksum, permission, or dependency conflicts with the expected precondition, the installer fails closed and preserves the user's content.
 
+## Runtime snapshot status
+
+`runtime-snapshot/` currently corresponds to the 2026-10-25 Digital Me runtime v10.9 / OpenViking 0.5.1.1. `verify-snapshot.py` passes (56 payload files and 56 provenance entries). The exported test suite ran 305 tests: 304 passed, with one known failure in the legacy multi-project refresher, which still expects v10.8 inline routing tokens; do not use it for full-directory automatic refresh. The snapshot is for review and later integration only. It does not mean the Starter has been upgraded to v10.9, and it is not a turnkey installer. `runtime-snapshot/README.md` keeps the export-time description; the directory is frozen at export time, and the current repository state is defined by this README and `BASELINE-MANIFEST.json`.
+
+v10.9 provides Session Memory through the official OpenViking lifecycle plugins for Codex, Claude, and OpenCode, and WorkBuddy capture through the official ingest watch. Activation manages independent Session Memory state and Codex/Claude receipt hooks; it does not install capture/recall hooks or create a running subagent.
+
 ## Versioning and contribution
 
-The initial baseline is a clean snapshot tagged `baseline-2026-08-31`. The Chinese-first documentation increment is tagged `baseline-2026-08-31-zh-CN`. Future changes should update the runtime or starter version, refresh `BASELINE-MANIFEST.json`, keep the mapped Chinese and English user documentation aligned, run the complete validation suite, and record compatibility or migration impact before merging.
+The English baseline remains `baseline-2026-08-31`, and the Chinese-first documentation increment is tagged `baseline-2026-08-31-zh-CN`. The 2026-10-25 v10.9 runtime snapshot has been merged into `main`; it does not change Starter 4.1.0 installation behavior and does not yet have a separate snapshot tag or release. Future changes should update the Starter or snapshot version, refresh `BASELINE-MANIFEST.json`, keep the mapped Chinese and English user documentation aligned, run the complete validation suite, and record compatibility or migration impact before merging.
 
 Do not add real private context, raw chat or transcript content, credentials, tokens, OAuth clients, local MCP configuration, runtime state, or generated archives to this repository.

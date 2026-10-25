@@ -2,6 +2,7 @@
   "schema_version": 1,
   "baseline_id": "digital-me-framework-baseline-2026-08-31",
   "snapshot_date": "2026-08-31",
+  "latest_snapshot_date": "2026-10-25",
   "repository": {
     "owner": "LongPretend",
     "name": "digital-me-framework",
@@ -13,7 +14,18 @@
     "starter_version": "4.1.0",
     "starter_template_file_count": 70,
     "release_file_count": 80,
-    "repository_file_count": 89
+    "repository_file_count": 147,
+    "latest_snapshot": {
+      "contract_version": "v10.9",
+      "openviking_version": "0.5.1.1",
+      "snapshot_date": "2026-10-25",
+      "snapshot_id": "digital-me-runtime-10.9-openviking-0.5.1.1-2026-10-25",
+      "file_count": 58,
+      "payload_file_count": 56,
+      "provenance": "runtime-snapshot/PROVENANCE.json",
+      "validation": "runtime-snapshot/VALIDATION.json",
+      "status": "review-only source snapshot; does not upgrade Starter 4.1.0"
+    }
   },
   "localization": {
     "default_language": "zh-CN",
@@ -22,7 +34,7 @@
       "en"
     ],
     "release": "zh-CN-1.0.0",
-    "scope": "user-facing documentation and navigation; code identifiers, CLI/API names, configuration keys, paths, schemas, and runtime behavior are unchanged",
+    "scope": "user-facing documentation and navigation for Starter V4.1.0; code identifiers, CLI/API names, configuration keys, paths, schemas, and runtime behavior are unchanged",
     "mapping": [
       {
         "chinese": "README.md",
@@ -36,15 +48,36 @@
         "chinese": "docs/runtime-contract-v10.3.zh-CN.md",
         "english": "docs/runtime-contract-v10.3.md"
       }
+    ],
+    "supplementary": [
+      {
+        "path": "runtime-snapshot/README.md",
+        "languages": [
+          "zh-CN",
+          "en"
+        ],
+        "note": "Single bilingual publication README; frozen at export time."
+      },
+      {
+        "path": "runtime-snapshot/DIGITAL_ME_AGENT_ACTIVATION.md",
+        "languages": [
+          "zh-CN"
+        ],
+        "note": "Chinese-only operational activation card for the v10.9 snapshot."
+      }
     ]
   },
   "source_identity": {
     "release_asset": "digital-employee-starter V4.1.0 approved release",
     "portable_template": "digital-employee-starter/assets/starter-template",
-    "validated_local_zip_sha256": "f11fd086222adc477769097c9a8452b08e85dab8f49b56262117f03efbe7f857"
+    "validated_local_zip_sha256": "f11fd086222adc477769097c9a8452b08e85dab8f49b56262117f03efbe7f857",
+    "runtime_snapshot_provenance": "runtime-snapshot/PROVENANCE.json",
+    "runtime_snapshot_payload_file_count": 56,
+    "runtime_snapshot_source_git_head": "13f0b5084e8b0ed07a11cc4f0fb3c2f945947c6d"
   },
   "included": [
     "digital-employee-starter/",
+    "runtime-snapshot/",
     "docs/runtime-contract-v10.3.md",
     "README.md",
     "README.en.md",
@@ -52,6 +85,7 @@
     "docs/README.en.md",
     "docs/runtime-contract-v10.3.zh-CN.md",
     ".github/workflows/validate.yml",
+    ".gitignore",
     "BASELINE-MANIFEST.json"
   ],
   "excluded": [
@@ -61,7 +95,8 @@
     "credentials, tokens, OAuth clients, and local MCP configuration",
     "local session, recall audit, OpenViking workspace, queue, cache, and state",
     "old V3/V4.0 packages, legacy archives, and generated ZIP files",
-    "the source workspace Git history and its local remote configuration"
+    "the source workspace Git history and its local remote configuration",
+    "OS metadata and generated caches such as .DS_Store and __pycache__"
   ],
   "validation": {
     "package_safety": "required",
@@ -71,6 +106,16 @@
     "secret_and_path_scan": "required",
     "localization_consistency": "required",
     "remote_readback": "required",
-    "local_runtime_caveat": "OpenViking managed coverage was incomplete locally; local runtime state is excluded and this does not invalidate the portable V4.1 package."
+    "local_runtime_caveat": "OpenViking managed coverage was incomplete locally; local runtime state is excluded and this does not invalidate the portable V4.1 package.",
+    "latest_results": {
+      "date": "2026-10-25",
+      "source_activation": "PASS v10.9",
+      "snapshot_checksums": "PASS 56/56 payload files and 56/56 provenance entries",
+      "snapshot_tests": "304/305 passed",
+      "known_failure": "runtime-snapshot/scripts/test_refresh_digital_me_activated_projects.py::test_routing_check_requires_nonblocking_receipt_fallback",
+      "known_failure_reason": "Legacy multi-project refresher still expects v10.8 inline routing tokens; v10.9 adapters reference the shared manifest instead.",
+      "starter_validation_scripts": "PASS 5/5 scripts",
+      "starter_unit_tests": "PASS 13/13"
+    }
   }
 }

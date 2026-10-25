@@ -4,6 +4,8 @@
 
 本文档描述 Digital Employee Starter V4.1.0 实现的 portable contract。内容保持通用，不包含个人 profile、业务 project state 或本机数据。
 
+> 适用范围：本文档对应可安装的 Starter V4.1.0。review-only 的 v10.9 runtime snapshot 单独记录在 [`../runtime-snapshot/README.md`](../runtime-snapshot/README.md)。
+
 ## 目标
 
 提供一套可复用、agent-agnostic、local-first 的 runtime：只加载当前任务需要的 Context，将 private material 留在本机，记录可审计的任务 state，并且在没有 vector service 时仍可运行。
