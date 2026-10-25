@@ -57,7 +57,7 @@ python3 scripts/install.py openviking-check \
 - `docs/runtime-contract-v10.3.zh-CN.md`：Starter 4.1.0 的中文优先 portable contract；英文原文见 [`docs/runtime-contract-v10.3.md`](docs/runtime-contract-v10.3.md)。
 - `docs/README.md`：中文文档索引、语言边界和中英文件映射。
 - `BASELINE-MANIFEST.json`：包含/排除边界、source identity、checksum、验证记录、语言版本和最新快照元数据。
-- `runtime-snapshot/`：2026-10-25 的脱敏 runtime v10.9 / OpenViking 0.5.1.1 源码快照，含 inert 配置样例、来源、checksum 和 [validation](runtime-snapshot/VALIDATION.json)；Starter 4.1.0 保持原样，该目录按导出时内容冻结。
+- `runtime-snapshot/`：2026-10-25 的脱敏 runtime v10.9 / OpenViking 0.5.1.1 源码快照，含 inert 配置样例、来源、checksum 和 [validation](runtime-snapshot/VALIDATION.json)；Starter 4.1.0 保持原样，该目录以导出内容为基线，post-export 修复记录在 snapshot README 和 provenance 中。
 - `runtime-snapshot/DIGITAL_ME_AGENT_ACTIVATION.md`：v10.9 本机 Agent 接入卡，说明 activation 顺序、receipt hooks 和 readback 要求（中文操作文档）。
 - `.github/workflows/validate.yml`：可复现的 Starter 安全、回归、中英映射检查，以及 runtime snapshot 的 checksum 校验。
 
@@ -69,12 +69,12 @@ Starter 4.1.0 采用 local-first 设计。Canonical Markdown 和正式 Source �
 
 ## Runtime snapshot 状态
 
-`runtime-snapshot/` 当前对应 2026-10-25 的 Digital Me runtime v10.9 / OpenViking 0.5.1.1。`verify-snapshot.py` 已通过（56 个 payload 文件、56 条 provenance 记录）；导出测试为 305 项中 304 项通过，已知失败为 legacy multi-project refresher 仍匹配 v10.8 inline routing tokens，不能用于全目录自动刷新。该快照仅用于 review 和后续集成，不代表 Starter 4.1.0 已升级到 v10.9，也不是可直接安装的发行包。`runtime-snapshot/README.md` 保留导出时的说明；该目录按导出时内容冻结，当前仓库状态以本 README 和 `BASELINE-MANIFEST.json` 为准。
+`runtime-snapshot/` 当前对应 2026-10-25 的 Digital Me runtime v10.9 / OpenViking 0.5.1.1。`verify-snapshot.py` 已通过（56 个 payload 文件、56 条 provenance 记录）；导出测试为 305/305 全部通过（连续三轮）。post-export 修复让 legacy multi-project refresher 改为校验 v10.9 compact adapter 引用和项目内 `.digital-me/runtime-manifest.md`，manifest 缺失或校验失败时保持 fail closed；同时移除了 session-memory 测试中随机临时目录名导致的偶发失败。刷新器仍应只用于明确的项目清单，全目录刷新前先执行 canonical activator 的 dry-run、install、check。该快照仅用于 review 和后续集成，不代表 Starter 4.1.0 已升级到 v10.9，也不是可直接安装的发行包。修复和 hash 更新记录在 `runtime-snapshot/README.md`、`VALIDATION.json` 和 `PROVENANCE.json`。
 
 v10.9 的 Session Memory 由 Codex / Claude / OpenCode 的官方 OpenViking lifecycle plugin 提供，WorkBuddy capture 由官方 ingest watch 提供；activation 负责独立 Session Memory 状态和 Codex/Claude receipt hooks，不安装 capture/recall hooks，也不创建运行中的 subagent。
 
 ## 版本与后续迭代
 
-英文基线 `baseline-2026-08-31` 和中文优先文档增量 `baseline-2026-08-31-zh-CN` 保持不变。2026-10-25 的 v10.9 runtime snapshot 已合并到 `main`；它没有改变 Starter 4.1.0 的安装行为，当前也尚未为该快照建立独立 tag/release。后续迭代应同步更新 Starter 或 snapshot version、`BASELINE-MANIFEST.json`、中英文用户文档和兼容/迁移说明，并运行完整 validation suite。
+英文基线 `baseline-2026-08-31` 和中文优先文档增量 `baseline-2026-08-31-zh-CN` 保持不变。2026-10-25 的 v10.9 runtime snapshot 已合并到 `main`；它没有改变 Starter 4.1.0 的安装行为，快照使用 tag/release `snapshot-2026-10-25`。后续迭代应同步更新 Starter 或 snapshot version、`BASELINE-MANIFEST.json`、中英文用户文档和兼容/迁移说明，并运行完整 validation suite。
 
 请勿向仓库加入真实 private context、raw chat、transcript、credentials、tokens、OAuth clients、本地 MCP 配置、runtime state 或生成的 archives。

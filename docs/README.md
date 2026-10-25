@@ -12,7 +12,7 @@
 
 ## Runtime snapshot（v10.9）
 
-- [`../runtime-snapshot/README.md`](../runtime-snapshot/README.md)：2026-10-25 的 v10.9 / OpenViking 0.5.1.1 脱敏源码快照、验证结果和已知限制。该目录按导出时内容冻结；README 保留导出时说明，当前状态以根 README 为准。
+- [`../runtime-snapshot/README.md`](../runtime-snapshot/README.md)：2026-10-25 的 v10.9 / OpenViking 0.5.1.1 脱敏源码快照、验证结果和已知限制。该目录以导出内容为基线；post-export 修复、验证和 hash 更新记录在 snapshot README 与 provenance 中。
 - [`../runtime-snapshot/DIGITAL_ME_AGENT_ACTIVATION.md`](../runtime-snapshot/DIGITAL_ME_AGENT_ACTIVATION.md)：v10.9 本机 Agent 接入卡（中文操作文档）。
 - [`../runtime-snapshot/VALIDATION.json`](../runtime-snapshot/VALIDATION.json)：快照的测试与校验记录。
 

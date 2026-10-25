@@ -452,7 +452,7 @@ class SessionMemoryTest(unittest.TestCase):
         self.assertFalse(MODULE.is_observed_codex_hook(record, now=now))
 
     def test_configured_without_valid_event_is_not_observed(self):
-        with tempfile.TemporaryDirectory() as temporary:
+        with tempfile.TemporaryDirectory(prefix="dm-test-") as temporary:
             root = Path(temporary)
             project = root / "project"
             (project / ".digital-me").mkdir(parents=True)
@@ -531,7 +531,7 @@ class SessionMemoryTest(unittest.TestCase):
         self.assertEqual(MODULE.parse_codex(user)[0]["role"], "user")
 
     def test_incremental_capture_and_commit(self):
-        with tempfile.TemporaryDirectory() as temporary:
+        with tempfile.TemporaryDirectory(prefix="dm-test-") as temporary:
             root = Path(temporary)
             project = root / "project"
             config = project / ".digital-me/session-memory.json"
@@ -582,7 +582,7 @@ class SessionMemoryTest(unittest.TestCase):
                     os.environ["DIGITAL_ME_SESSION_MEMORY_STATE_DIR"] = old
 
     def test_incremental_chunk_advances_without_duplicate_messages(self):
-        with tempfile.TemporaryDirectory() as temporary:
+        with tempfile.TemporaryDirectory(prefix="dm-test-") as temporary:
             path = Path(temporary) / "rollout.jsonl"
             rows = []
             for i in range(205):
@@ -596,7 +596,7 @@ class SessionMemoryTest(unittest.TestCase):
             self.assertEqual(cursor3, path.stat().st_size)
 
     def test_incremental_cursor_reads_only_appended_transcript(self):
-        with tempfile.TemporaryDirectory() as temporary:
+        with tempfile.TemporaryDirectory(prefix="dm-test-") as temporary:
             path = Path(temporary) / "rollout.jsonl"
             first_row = {"type": "response_item", "payload": {"type": "message", "role": "user", "content": [{"type": "input_text", "text": "first durable message"}]}}
             second_row = {"type": "response_item", "payload": {"type": "message", "role": "assistant", "content": [{"type": "output_text", "text": "second durable message"}]}}
@@ -610,7 +610,7 @@ class SessionMemoryTest(unittest.TestCase):
             self.assertEqual(final_cursor, path.stat().st_size)
 
     def test_truncated_or_rotated_cursor_recovers_by_fingerprint_without_duplicates(self):
-        with tempfile.TemporaryDirectory() as temporary:
+        with tempfile.TemporaryDirectory(prefix="dm-test-") as temporary:
             path = Path(temporary) / "rollout.jsonl"
 
             def message(text):
@@ -656,7 +656,7 @@ class SessionMemoryTest(unittest.TestCase):
             self.assertEqual(len(recovered_fingerprints), 4)
 
     def test_ambiguous_cursor_fingerprint_recovery_fails_closed(self):
-        with tempfile.TemporaryDirectory() as temporary:
+        with tempfile.TemporaryDirectory(prefix="dm-test-") as temporary:
             path = Path(temporary) / "rollout.jsonl"
 
             def message(text):
@@ -701,7 +701,7 @@ class SessionMemoryTest(unittest.TestCase):
         self.assertGreater(MODULE.window_seconds(datetime(2026, 9, 9, 16, 0, tzinfo=timezone.utc)), 0)
 
     def test_reconcile_dry_run_clamps_limits_and_writes_no_state(self):
-        with tempfile.TemporaryDirectory() as temporary:
+        with tempfile.TemporaryDirectory(prefix="dm-test-") as temporary:
             old = os.environ.get("DIGITAL_ME_SESSION_MEMORY_STATE_DIR")
             os.environ["DIGITAL_ME_SESSION_MEMORY_STATE_DIR"] = str(Path(temporary) / "state")
             args = Namespace(
@@ -729,7 +729,7 @@ class SessionMemoryTest(unittest.TestCase):
                     os.environ["DIGITAL_ME_SESSION_MEMORY_STATE_DIR"] = old
 
     def test_reconcile_dry_run_marks_legacy_cursor_unproven_without_writing_state(self):
-        with tempfile.TemporaryDirectory() as temporary:
+        with tempfile.TemporaryDirectory(prefix="dm-test-") as temporary:
             root = Path(temporary)
             project = root / "project"
             project.mkdir()
@@ -771,7 +771,7 @@ class SessionMemoryTest(unittest.TestCase):
                     os.environ["DIGITAL_ME_SESSION_MEMORY_STATE_DIR"] = old
 
     def test_legacy_cursor_migrates_from_unique_archive_sequence(self):
-        with tempfile.TemporaryDirectory() as temporary:
+        with tempfile.TemporaryDirectory(prefix="dm-test-") as temporary:
             root = Path(temporary)
             path = root / "legacy-rollout.jsonl"
             archived = {"type": "response_item", "payload": {"type": "message", "role": "user", "content": [{"type": "input_text", "text": "Pending stable recovery content."}]}}
@@ -810,7 +810,7 @@ class SessionMemoryTest(unittest.TestCase):
                     os.environ["DIGITAL_ME_SESSION_MEMORY_STATE_DIR"] = old
 
     def test_completed_single_archive_reuses_prefix_without_faking_commit(self):
-        with tempfile.TemporaryDirectory() as temporary:
+        with tempfile.TemporaryDirectory(prefix="dm-test-") as temporary:
             root = Path(temporary)
             transcript = root / "rollout.jsonl"
             archived = {"type": "response_item", "payload": {"type": "message", "role": "user", "content": [{"type": "input_text", "text": "Pending stable recovery content."}]}}
@@ -847,7 +847,7 @@ class SessionMemoryTest(unittest.TestCase):
                     os.environ["DIGITAL_ME_SESSION_MEMORY_STATE_DIR"] = old
 
     def test_completed_archive_reuse_rejects_pending_nonprefix_and_ambiguous(self):
-        with tempfile.TemporaryDirectory() as temporary:
+        with tempfile.TemporaryDirectory(prefix="dm-test-") as temporary:
             root = Path(temporary)
             transcript = root / "rollout.jsonl"
             row = {"type": "response_item", "payload": {"type": "message", "role": "user", "content": [{"type": "input_text", "text": "Pending stable recovery content."}]}}
@@ -883,7 +883,7 @@ class SessionMemoryTest(unittest.TestCase):
                     os.environ["DIGITAL_ME_SESSION_MEMORY_STATE_DIR"] = old
 
     def test_reconcile_apply_migrates_legacy_cursor_from_unique_archive_sequence(self):
-        with tempfile.TemporaryDirectory() as temporary:
+        with tempfile.TemporaryDirectory(prefix="dm-test-") as temporary:
             root = Path(temporary)
             project = root / "project"
             project.mkdir()
@@ -948,7 +948,7 @@ class SessionMemoryTest(unittest.TestCase):
                     os.environ["DIGITAL_ME_SESSION_MEMORY_STATE_DIR"] = old
 
     def test_reconcile_apply_blocks_unproven_legacy_cursor_without_pending_or_state_write(self):
-        with tempfile.TemporaryDirectory() as temporary:
+        with tempfile.TemporaryDirectory(prefix="dm-test-") as temporary:
             root = Path(temporary)
             project = root / "project"
             project.mkdir()
@@ -1013,7 +1013,7 @@ class SessionMemoryTest(unittest.TestCase):
                     os.environ["DIGITAL_ME_SESSION_MEMORY_STATE_DIR"] = old
 
     def test_legacy_pending_without_pending_fingerprints_recovers_from_unique_newer_archive(self):
-        with tempfile.TemporaryDirectory() as temporary:
+        with tempfile.TemporaryDirectory(prefix="dm-test-") as temporary:
             root = Path(temporary)
             old = os.environ.get("DIGITAL_ME_SESSION_MEMORY_STATE_DIR")
             os.environ["DIGITAL_ME_SESSION_MEMORY_STATE_DIR"] = str(root / "state")
@@ -1072,7 +1072,7 @@ class SessionMemoryTest(unittest.TestCase):
                     os.environ["DIGITAL_ME_SESSION_MEMORY_STATE_DIR"] = old
 
     def test_legacy_pending_ambiguous_archive_fails_closed_without_state_write(self):
-        with tempfile.TemporaryDirectory() as temporary:
+        with tempfile.TemporaryDirectory(prefix="dm-test-") as temporary:
             root = Path(temporary)
             old = os.environ.get("DIGITAL_ME_SESSION_MEMORY_STATE_DIR")
             os.environ["DIGITAL_ME_SESSION_MEMORY_STATE_DIR"] = str(root / "state")
@@ -1109,7 +1109,7 @@ class SessionMemoryTest(unittest.TestCase):
                     os.environ["DIGITAL_ME_SESSION_MEMORY_STATE_DIR"] = old
 
     def test_legacy_pending_active_messages_fails_closed_without_recommit(self):
-        with tempfile.TemporaryDirectory() as temporary:
+        with tempfile.TemporaryDirectory(prefix="dm-test-") as temporary:
             root = Path(temporary)
             old = os.environ.get("DIGITAL_ME_SESSION_MEMORY_STATE_DIR")
             os.environ["DIGITAL_ME_SESSION_MEMORY_STATE_DIR"] = str(root / "state")
@@ -1143,7 +1143,7 @@ class SessionMemoryTest(unittest.TestCase):
                     os.environ["DIGITAL_ME_SESSION_MEMORY_STATE_DIR"] = old
 
     def test_legacy_pending_missing_archive_files_fails_closed_without_state_write(self):
-        with tempfile.TemporaryDirectory() as temporary:
+        with tempfile.TemporaryDirectory(prefix="dm-test-") as temporary:
             root = Path(temporary)
             old = os.environ.get("DIGITAL_ME_SESSION_MEMORY_STATE_DIR")
             os.environ["DIGITAL_ME_SESSION_MEMORY_STATE_DIR"] = str(root / "state")
@@ -1191,7 +1191,7 @@ class SessionMemoryTest(unittest.TestCase):
             },
         ):
             with self.subTest(after=after):
-                with tempfile.TemporaryDirectory() as temporary:
+                with tempfile.TemporaryDirectory(prefix="dm-test-") as temporary:
                     root = Path(temporary)
                     old = os.environ.get("DIGITAL_ME_SESSION_MEMORY_STATE_DIR")
                     os.environ["DIGITAL_ME_SESSION_MEMORY_STATE_DIR"] = str(root / "state")
@@ -1222,7 +1222,7 @@ class SessionMemoryTest(unittest.TestCase):
                             os.environ["DIGITAL_ME_SESSION_MEMORY_STATE_DIR"] = old
 
     def test_legacy_pending_failed_reindex_leaves_state_unchanged(self):
-        with tempfile.TemporaryDirectory() as temporary:
+        with tempfile.TemporaryDirectory(prefix="dm-test-") as temporary:
             root = Path(temporary)
             old = os.environ.get("DIGITAL_ME_SESSION_MEMORY_STATE_DIR")
             os.environ["DIGITAL_ME_SESSION_MEMORY_STATE_DIR"] = str(root / "state")
@@ -1258,7 +1258,7 @@ class SessionMemoryTest(unittest.TestCase):
                     os.environ["DIGITAL_ME_SESSION_MEMORY_STATE_DIR"] = old
 
     def test_legacy_pending_source_change_after_readback_fails_without_state_write(self):
-        with tempfile.TemporaryDirectory() as temporary:
+        with tempfile.TemporaryDirectory(prefix="dm-test-") as temporary:
             root = Path(temporary)
             old = os.environ.get("DIGITAL_ME_SESSION_MEMORY_STATE_DIR")
             os.environ["DIGITAL_ME_SESSION_MEMORY_STATE_DIR"] = str(root / "state")
@@ -1309,7 +1309,7 @@ class SessionMemoryTest(unittest.TestCase):
                     os.environ["DIGITAL_ME_SESSION_MEMORY_STATE_DIR"] = old
 
     def test_legacy_pending_canonical_change_after_readback_fails_without_state_write(self):
-        with tempfile.TemporaryDirectory() as temporary:
+        with tempfile.TemporaryDirectory(prefix="dm-test-") as temporary:
             root = Path(temporary)
             old = os.environ.get("DIGITAL_ME_SESSION_MEMORY_STATE_DIR")
             os.environ["DIGITAL_ME_SESSION_MEMORY_STATE_DIR"] = str(root / "state")
@@ -1344,7 +1344,7 @@ class SessionMemoryTest(unittest.TestCase):
                     os.environ["DIGITAL_ME_SESSION_MEMORY_STATE_DIR"] = old
 
     def test_active_session_is_excluded_from_pending_inventory(self):
-        with tempfile.TemporaryDirectory() as temporary:
+        with tempfile.TemporaryDirectory(prefix="dm-test-") as temporary:
             path = Path(temporary) / "rollout.jsonl"
             row = {"type": "response_item", "payload": {"type": "message", "role": "user", "content": [{"type": "input_text", "text": "active session message"}]}}
             path.write_text(json.dumps(row) + "\n", encoding="utf-8")
@@ -1355,7 +1355,7 @@ class SessionMemoryTest(unittest.TestCase):
             self.assertEqual(inventory["pending_messages"], 0)
 
     def test_404_recovers_from_latest_matching_archive_in_session_history(self):
-        with tempfile.TemporaryDirectory() as temporary:
+        with tempfile.TemporaryDirectory(prefix="dm-test-") as temporary:
             old = os.environ.get("DIGITAL_ME_SESSION_MEMORY_STATE_DIR")
             os.environ["DIGITAL_ME_SESSION_MEMORY_STATE_DIR"] = temporary
             try:
@@ -1406,7 +1406,7 @@ class SessionMemoryTest(unittest.TestCase):
         )
 
     def test_missing_task_with_active_messages_recommits_once(self):
-        with tempfile.TemporaryDirectory() as temporary:
+        with tempfile.TemporaryDirectory(prefix="dm-test-") as temporary:
             old = os.environ.get("DIGITAL_ME_SESSION_MEMORY_STATE_DIR")
             os.environ["DIGITAL_ME_SESSION_MEMORY_STATE_DIR"] = temporary
             try:
@@ -1425,7 +1425,7 @@ class SessionMemoryTest(unittest.TestCase):
                     os.environ["DIGITAL_ME_SESSION_MEMORY_STATE_DIR"] = old
 
     def test_replacement_task_metadata_is_persisted_before_wait_timeout(self):
-        with tempfile.TemporaryDirectory() as temporary:
+        with tempfile.TemporaryDirectory(prefix="dm-test-") as temporary:
             old = os.environ.get("DIGITAL_ME_SESSION_MEMORY_STATE_DIR")
             os.environ["DIGITAL_ME_SESSION_MEMORY_STATE_DIR"] = temporary
             try:
@@ -1468,7 +1468,7 @@ class SessionMemoryTest(unittest.TestCase):
                     os.environ["DIGITAL_ME_SESSION_MEMORY_STATE_DIR"] = old
 
     def test_stale_running_task_is_accepted_only_via_matching_archive_evidence(self):
-        with tempfile.TemporaryDirectory() as temporary:
+        with tempfile.TemporaryDirectory(prefix="dm-test-") as temporary:
             old = os.environ.get("DIGITAL_ME_SESSION_MEMORY_STATE_DIR")
             os.environ["DIGITAL_ME_SESSION_MEMORY_STATE_DIR"] = temporary
             try:
@@ -1605,7 +1605,7 @@ class SessionMemoryTest(unittest.TestCase):
             self.assertEqual(urlopen.call_count, 1)
 
     def test_async_reindex_persists_task_before_get_poll_and_completes(self):
-        with tempfile.TemporaryDirectory() as temporary:
+        with tempfile.TemporaryDirectory(prefix="dm-test-") as temporary:
             old = os.environ.get("DIGITAL_ME_SESSION_MEMORY_STATE_DIR")
             os.environ["DIGITAL_ME_SESSION_MEMORY_STATE_DIR"] = temporary
             try:
@@ -1682,7 +1682,7 @@ class SessionMemoryTest(unittest.TestCase):
         self.assertEqual(client.submitted, 0)
 
     def test_read_only_preflight_classifies_ready_and_deferred_without_writes(self):
-        with tempfile.TemporaryDirectory() as temporary:
+        with tempfile.TemporaryDirectory(prefix="dm-test-") as temporary:
             root = Path(temporary)
             project = root / "project"
             project.mkdir()
@@ -1745,7 +1745,7 @@ class SessionMemoryTest(unittest.TestCase):
                     os.environ["DIGITAL_ME_SESSION_MEMORY_STATE_DIR"] = old
 
     def test_hard_preflight_skips_recovery_and_capture_paths(self):
-        with tempfile.TemporaryDirectory() as temporary:
+        with tempfile.TemporaryDirectory(prefix="dm-test-") as temporary:
             root = Path(temporary)
             project = root / "project"
             (project / ".digital-me").mkdir(parents=True)
@@ -1840,7 +1840,7 @@ class SessionMemoryTest(unittest.TestCase):
                     os.environ["DIGITAL_ME_SESSION_MEMORY_STATE_DIR"] = old
 
     def test_distinct_five_session_uat_processes_one_chunk_each(self):
-        with tempfile.TemporaryDirectory() as temporary:
+        with tempfile.TemporaryDirectory(prefix="dm-test-") as temporary:
             root = Path(temporary)
             old = os.environ.get("DIGITAL_ME_SESSION_MEMORY_STATE_DIR")
             os.environ["DIGITAL_ME_SESSION_MEMORY_STATE_DIR"] = str(root / "state")
@@ -1862,7 +1862,7 @@ class SessionMemoryTest(unittest.TestCase):
                     os.environ["DIGITAL_ME_SESSION_MEMORY_STATE_DIR"] = old
 
     def test_timeout_is_deferred_without_state_mutation_while_ready_session_runs(self):
-        with tempfile.TemporaryDirectory() as temporary:
+        with tempfile.TemporaryDirectory(prefix="dm-test-") as temporary:
             root = Path(temporary)
             old = os.environ.get("DIGITAL_ME_SESSION_MEMORY_STATE_DIR")
             os.environ["DIGITAL_ME_SESSION_MEMORY_STATE_DIR"] = str(root / "state")
@@ -1890,7 +1890,7 @@ class SessionMemoryTest(unittest.TestCase):
                     os.environ["DIGITAL_ME_SESSION_MEMORY_STATE_DIR"] = old
 
     def test_distinct_uat_passes_with_unrelated_preflight_blocker(self):
-        with tempfile.TemporaryDirectory() as temporary:
+        with tempfile.TemporaryDirectory(prefix="dm-test-") as temporary:
             root = Path(temporary)
             old = os.environ.get("DIGITAL_ME_SESSION_MEMORY_STATE_DIR")
             os.environ["DIGITAL_ME_SESSION_MEMORY_STATE_DIR"] = str(root / "state")
@@ -1914,7 +1914,7 @@ class SessionMemoryTest(unittest.TestCase):
                     os.environ["DIGITAL_ME_SESSION_MEMORY_STATE_DIR"] = old
 
     def test_chunk_uat_passes_independently_of_unrelated_identity_blocker(self):
-        with tempfile.TemporaryDirectory() as temporary:
+        with tempfile.TemporaryDirectory(prefix="dm-test-") as temporary:
             old = os.environ.get("DIGITAL_ME_SESSION_MEMORY_STATE_DIR")
             os.environ["DIGITAL_ME_SESSION_MEMORY_STATE_DIR"] = str(Path(temporary) / "state")
             try:
@@ -1951,7 +1951,7 @@ class SessionMemoryTest(unittest.TestCase):
                     os.environ["DIGITAL_ME_SESSION_MEMORY_STATE_DIR"] = old
 
     def test_manual_uat_runs_outside_window_with_bounded_limits(self):
-        with tempfile.TemporaryDirectory() as temporary:
+        with tempfile.TemporaryDirectory(prefix="dm-test-") as temporary:
             root = Path(temporary)
             old = os.environ.get("DIGITAL_ME_SESSION_MEMORY_STATE_DIR")
             os.environ["DIGITAL_ME_SESSION_MEMORY_STATE_DIR"] = str(root / "state")
@@ -2022,7 +2022,7 @@ class SessionMemoryTest(unittest.TestCase):
                 self.assertEqual(save_state.call_count, 0)
 
     def test_nightly_daytime_apply_remains_deferred_without_manual_uat(self):
-        with tempfile.TemporaryDirectory() as temporary:
+        with tempfile.TemporaryDirectory(prefix="dm-test-") as temporary:
             root = Path(temporary)
             project, sources = self.uat_fixture(root, 5)
             old = os.environ.get("DIGITAL_ME_SESSION_MEMORY_STATE_DIR")
@@ -2060,7 +2060,7 @@ class SessionMemoryTest(unittest.TestCase):
                     os.environ["DIGITAL_ME_SESSION_MEMORY_STATE_DIR"] = old
 
     def test_distinct_uat_fails_when_sessions_are_incomplete_or_duplicate(self):
-        with tempfile.TemporaryDirectory() as temporary:
+        with tempfile.TemporaryDirectory(prefix="dm-test-") as temporary:
             root = Path(temporary)
             old = os.environ.get("DIGITAL_ME_SESSION_MEMORY_STATE_DIR")
             os.environ["DIGITAL_ME_SESSION_MEMORY_STATE_DIR"] = str(root / "state")
@@ -2090,7 +2090,7 @@ class SessionMemoryTest(unittest.TestCase):
                     os.environ["DIGITAL_ME_SESSION_MEMORY_STATE_DIR"] = old
 
     def test_uat_acceptance_failure_stops_apply_immediately(self):
-        with tempfile.TemporaryDirectory() as temporary:
+        with tempfile.TemporaryDirectory(prefix="dm-test-") as temporary:
             root = Path(temporary)
             old = os.environ.get("DIGITAL_ME_SESSION_MEMORY_STATE_DIR")
             os.environ["DIGITAL_ME_SESSION_MEMORY_STATE_DIR"] = str(root / "state")
@@ -2111,7 +2111,7 @@ class SessionMemoryTest(unittest.TestCase):
                     os.environ["DIGITAL_ME_SESSION_MEMORY_STATE_DIR"] = old
 
     def test_running_commit_timeout_defers_and_later_recovers_without_repost(self):
-        with tempfile.TemporaryDirectory() as temporary:
+        with tempfile.TemporaryDirectory(prefix="dm-test-") as temporary:
             root = Path(temporary)
             old = os.environ.get("DIGITAL_ME_SESSION_MEMORY_STATE_DIR")
             os.environ["DIGITAL_ME_SESSION_MEMORY_STATE_DIR"] = str(root / "state")
@@ -2186,7 +2186,7 @@ class SessionMemoryTest(unittest.TestCase):
         self.assertEqual(manual._provided_reconcile_options, set())
 
     def test_verify_uat_readback_records_separate_receipt_without_rewriting_run(self):
-        with tempfile.TemporaryDirectory() as temporary:
+        with tempfile.TemporaryDirectory(prefix="dm-test-") as temporary:
             root = Path(temporary)
             native_id = "uat-posthoc-1"
             session_hash = MODULE._session_hash(native_id)
@@ -2257,7 +2257,7 @@ class SessionMemoryTest(unittest.TestCase):
                     os.environ["DIGITAL_ME_SESSION_MEMORY_STATE_DIR"] = old
 
     def test_verify_uat_rejects_incomplete_original_acceptance_without_state_write(self):
-        with tempfile.TemporaryDirectory() as temporary:
+        with tempfile.TemporaryDirectory(prefix="dm-test-") as temporary:
             root = Path(temporary)
             old = os.environ.get("DIGITAL_ME_SESSION_MEMORY_STATE_DIR")
             os.environ["DIGITAL_ME_SESSION_MEMORY_STATE_DIR"] = str(root)
@@ -2297,7 +2297,7 @@ class SessionMemoryTest(unittest.TestCase):
         )
 
     def test_history_identity_uses_native_timestamp_and_source_class(self):
-        with tempfile.TemporaryDirectory() as temporary:
+        with tempfile.TemporaryDirectory(prefix="dm-test-") as temporary:
             path = Path(temporary) / "rollout.jsonl"
             path.write_text(
                 json.dumps(
@@ -2323,7 +2323,7 @@ class SessionMemoryTest(unittest.TestCase):
             self.assertEqual(started_at.isoformat(), "2026-08-01T01:02:03+00:00")
 
     def test_explicit_allowlist_only_accepts_activated_projects(self):
-        with tempfile.TemporaryDirectory() as temporary:
+        with tempfile.TemporaryDirectory(prefix="dm-test-") as temporary:
             root = Path(temporary)
             project = root / "project"
             config = project / ".digital-me/session-memory.json"
@@ -2345,7 +2345,8 @@ class SessionMemoryTest(unittest.TestCase):
 
 class HookCommandTest(unittest.TestCase):
     def setUp(self):
-        temporary = tempfile.TemporaryDirectory()
+        # Keep generated temp names clear of the hook's scratch/tmp bypass tokens.
+        temporary = tempfile.TemporaryDirectory(prefix="dm-hook-")
         self.addCleanup(temporary.cleanup)
         self.root = Path(temporary.name)
         self.project = self.root / "project"

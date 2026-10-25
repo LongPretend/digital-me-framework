@@ -127,22 +127,27 @@ class RefreshActivatedProjectsTest(unittest.TestCase):
                 installed = MODULE.run_installer(project, "")
             self.assertEqual(installed.returncode, 0, installed.stderr + installed.stdout)
             content = (project / "AGENTS.md").read_bytes()
-            valid, reason = MODULE.routing_check(content)
+            manifest = (project / ".digital-me/runtime-manifest.md").read_bytes()
+            valid, reason = MODULE.routing_check(content, manifest)
             self.assertTrue(valid, reason)
 
-            old_contract = content.replace(b"missed_distillation", b"missing_receipt")
-            valid, reason = MODULE.routing_check(old_contract)
+            missing_manifest = MODULE.routing_check(content)
+            self.assertFalse(missing_manifest[0])
+            self.assertEqual(missing_manifest[1], "runtime_manifest_missing")
+
+            old_contract = manifest.replace(b"missed_distillation", b"missing_receipt")
+            valid, reason = MODULE.routing_check(content, old_contract)
             self.assertFalse(valid)
             self.assertIn("routing_tokens_missing", reason)
             self.assertIn("missed_distillation", reason)
 
-            unavailable_contract = content.replace(
-                "不输出补录命令或伪造 receipt".encode("utf-8"),
+            unavailable_contract = manifest.replace(
+                "不阻塞任务".encode("utf-8"),
                 "审计故障旧提示".encode("utf-8"),
             )
-            valid, reason = MODULE.routing_check(unavailable_contract)
+            valid, reason = MODULE.routing_check(content, unavailable_contract)
             self.assertFalse(valid)
-            self.assertIn("不输出补录命令或伪造 receipt", reason)
+            self.assertIn("不阻塞任务", reason)
 
 
 if __name__ == "__main__":

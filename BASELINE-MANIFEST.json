@@ -20,6 +20,7 @@
       "openviking_version": "0.5.1.1",
       "snapshot_date": "2026-10-25",
       "snapshot_id": "digital-me-runtime-10.9-openviking-0.5.1.1-2026-10-25",
+      "tag": "snapshot-2026-10-25",
       "file_count": 58,
       "payload_file_count": 56,
       "provenance": "runtime-snapshot/PROVENANCE.json",
@@ -56,7 +57,7 @@
           "zh-CN",
           "en"
         ],
-        "note": "Single bilingual publication README; frozen at export time."
+        "note": "Single bilingual publication README; export baseline with post-export fixes recorded."
       },
       {
         "path": "runtime-snapshot/DIGITAL_ME_AGENT_ACTIVATION.md",
@@ -111,9 +112,8 @@
       "date": "2026-10-25",
       "source_activation": "PASS v10.9",
       "snapshot_checksums": "PASS 56/56 payload files and 56/56 provenance entries",
-      "snapshot_tests": "304/305 passed",
-      "known_failure": "runtime-snapshot/scripts/test_refresh_digital_me_activated_projects.py::test_routing_check_requires_nonblocking_receipt_fallback",
-      "known_failure_reason": "Legacy multi-project refresher still expects v10.8 inline routing tokens; v10.9 adapters reference the shared manifest instead.",
+      "snapshot_tests": "PASS 305/305 (three consecutive runs, Python 3.12)",
+      "snapshot_post_export_patch": "Legacy multi-project refresher now validates the v10.9 compact adapter reference and project-local runtime manifest; session-memory test temp-directory flake fixed.",
       "starter_validation_scripts": "PASS 5/5 scripts",
       "starter_unit_tests": "PASS 13/13"
     }
