@@ -34,7 +34,7 @@ class ResolveCodexLunaModelTest(unittest.TestCase):
                 RESOLVER.current_session_id()
 
     def test_latest_parent_model_tracks_sol_astra_sol_switches(self) -> None:
-        profile = "alternate@example.test"
+        profile = "operator@example.com"
         with tempfile.TemporaryDirectory() as temporary:
             path = Path(temporary) / "parent.jsonl"
             registry = {
@@ -62,14 +62,14 @@ class ResolveCodexLunaModelTest(unittest.TestCase):
                 "payload": {
                     "base_instructions": {
                         "provenance": {
-                            "model": "alternate@example.test--gpt-6-luna"
+                            "model": "operator@example.com--gpt-6-luna"
                         }
                     }
                 },
             },
             {
                 "type": "turn_context",
-                "payload": {"model": "alternate@example.test--gpt-6-sol"},
+                "payload": {"model": "operator@example.com--gpt-6-sol"},
             },
         ]
         with tempfile.TemporaryDirectory() as temporary:
@@ -77,7 +77,7 @@ class ResolveCodexLunaModelTest(unittest.TestCase):
             path.write_text("".join(json.dumps(event) + "\n" for event in events), encoding="utf-8")
             self.assertEqual(
                 RESOLVER.active_model_from_session(path),
-                "alternate@example.test--gpt-6-sol",
+                "operator@example.com--gpt-6-sol",
             )
 
     def test_provenance_without_main_turn_context_fails_closed(self) -> None:
@@ -189,7 +189,7 @@ class ResolveCodexLunaModelTest(unittest.TestCase):
                     {
                         "type": "turn_context",
                         "payload": {
-                            "model": "alternate@example.test--gpt-6-astra"
+                            "model": "operator@example.com--gpt-6-astra"
                         },
                     }
                 )
@@ -212,7 +212,7 @@ class ResolveCodexLunaModelTest(unittest.TestCase):
             self.assertEqual(selected, main_path)
             self.assertEqual(
                 RESOLVER.active_model_from_session(selected),
-                "alternate@example.test--gpt-6-astra",
+                "operator@example.com--gpt-6-astra",
             )
 
     def test_newer_continuation_with_same_session_id_is_selected(self) -> None:
@@ -255,10 +255,10 @@ class ResolveCodexLunaModelTest(unittest.TestCase):
                 self.assertEqual(RESOLVER.session_path(main_id), continuation_path)
 
     def test_gmail_luna_supports_max(self) -> None:
-        self.assert_same_profile_luna("alternate@example.test")
+        self.assert_same_profile_luna("operator@example.com")
 
-    def test_qualified_profile_target_supports_max(self) -> None:
-        self.assert_same_profile_luna("profile@example.test")
+    def test_company_profile_luna_supports_max(self) -> None:
+        self.assert_same_profile_luna("operator@example.com")
 
     def test_llm_gateway_luna_supports_max(self) -> None:
         self.assert_same_profile_luna("llm-gateway")
@@ -418,14 +418,14 @@ class ResolveCodexLunaModelTest(unittest.TestCase):
     def test_luna_parent_executes_directly_without_target_lookup(self) -> None:
         for family in ("gpt-5.6-luna", "gpt-6-luna", "gpt-7-luna"):
             with self.subTest(family=family):
-                model = f"alternate@example.test--{family}"
+                model = f"operator@example.com--{family}"
                 self.assertEqual(
                     RESOLVER.resolve_target(model, {model: model_entry(model)}),
                     f"DIRECT_EXECUTION: {model}",
                 )
 
     def test_luna_parent_must_be_in_registry(self) -> None:
-        model = "alternate@example.test--gpt-5.6-luna"
+        model = "operator@example.com--gpt-5.6-luna"
         with self.assertRaisesRegex(RESOLVER.ResolutionError, "active model identity"):
             RESOLVER.resolve_target(model, {})
 

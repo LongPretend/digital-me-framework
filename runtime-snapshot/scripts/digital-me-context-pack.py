@@ -34,23 +34,23 @@ record_hydration = _best_effort_audit(record_hydration)
 prune = _best_effort_audit(prune)
 
 
-ROOT = Path(os.environ.get("DIGITAL_ME_ROOT", str(Path(__file__).resolve().parents[1])))
-OV_BIN = Path(os.environ.get("DIGITAL_ME_OV_BIN", str(Path.home() / ".local/share/digital-me/openviking/venv/bin/ov")))
+ROOT = Path(os.environ.get("DIGITAL_ME_ROOT", str(Path.home() / "digital-me")))
+OV_BIN = Path("/Users/operator/Library/Application Support/Digital Me/openviking/venv/bin/ov")
 LOCAL_CONFIG = Path(
     os.environ.get(
         "OPENVIKING_LOCAL_CLI_CONFIG_FILE",
         str(Path.home() / ".openviking/ovcli.conf.local"),
     )
 )
-STATE_PATH = Path(os.environ.get("DIGITAL_ME_OV_STATE_PATH", str(Path.home() / ".local/state/digital-me/openviking-sync/state-v3.json")))
+STATE_PATH = Path(os.environ.get("DIGITAL_ME_OV_STATE_PATH", "/Users/operator/Library/Application Support/Digital Me/openviking-sync/state-v3.json"))
 MIGRATION_LOCK = Path(os.environ.get(
     "DIGITAL_ME_OV_MIGRATION_LOCK",
-    str(Path.home() / ".local/state/digital-me/openviking-sync/migration.lock"),
+    "/Users/operator/Library/Application Support/Digital Me/openviking-sync/migration.lock",
 ))
 CACHE_DIR = Path(
     os.environ.get(
         "DIGITAL_ME_OV_RECALL_CACHE",
-        str(Path.home() / ".local/state/digital-me/openviking-sync/cache"),
+        "/Users/operator/Library/Application Support/Digital Me/openviking-sync/cache",
     )
 )
 V2_URI = "viking://resources/digital-me/v2"
@@ -61,9 +61,9 @@ SKILLS_URI = V2_URI + "/skills"
 TEAM_STAGING_URI = "viking://resources/digital-me/team-staging"
 WORKSPACE_MEMORY_LIMIT = 1200
 PRIVATE_LIMIT = 800
-TOTAL_TIMEOUT_SECONDS = 12.0
+TOTAL_TIMEOUT_SECONDS = float(os.environ.get("DIGITAL_ME_RECALL_TIMEOUT_SECONDS", "12.0"))
 CACHE_TTL_SECONDS = 4 * 60 * 60
-CACHE_SCHEMA_VERSION = 5
+CACHE_SCHEMA_VERSION = 7
 SIMPLE_PATTERN = re.compile(r"^(?:translate|翻译|现在几点|当前时间|格式化|format)\b", re.I)
 
 # ---------------------------------------------------------------------------
@@ -72,10 +72,17 @@ SIMPLE_PATTERN = re.compile(r"^(?:translate|翻译|现在几点|当前时间|格
 # L0 routing summary + L2 extracted sections share a ~2,000 char budget;
 # L3 persona keeps its own ~800 char budget.
 L0_HYDRATE_BUDGET = 400
+# V10.8: 100 chars could not fit a single memory URI + abstract, so hydrate-mode
+# packs always showed an empty memory section.
+MEMORY_HYDRATE_BUDGET = 300
 L2_SECTION_BUDGET = 1600
 PERSONA_HYDRATE_LIMIT = 800
 L2_MAX_FILES = 2
 L2_AMBIGUITY_MARGIN = 0.05
+# V10.8: a resolvable canonical candidate at or above this raw OV score triggers
+# hydration even when no prompt pattern matches; keyword overlap in
+# extract_relevant_sections remains the second filter.
+L2_CANDIDATE_MIN_SCORE = 0.75
 
 # L2 自动展开条件（hydration gate）。命中任一条件即触发；persona 条件单独走 L3。
 HYDRATION_PATTERNS: list[tuple[str, "re.Pattern[str]"]] = [
@@ -159,7 +166,7 @@ def read_state() -> dict[str, Any]:
     active=False
     try:
         active=json.loads((ROOT/".digital-me/ov-runtime-mode.json").read_text()).get("mode")=="v05"
-        runtime=Path(os.environ.get("DIGITAL_ME_OV_APP_DIR", str(Path.home()/".local/share/digital-me")))/"openviking-v05"
+        runtime=Path.home()/"Library/Application Support/Digital Me/openviking-v05"
         alternative=runtime/"materials-state.json"
         if active and alternative.exists(): selected=alternative
         state=json.loads(selected.read_text()) if selected.is_file() else {}
@@ -412,14 +419,16 @@ def hydrate_l2(
     selected: list[dict[str, Any]],
     trigger_reasons: list[str],
 ) -> dict[str, Any]:
-    """V10.2 hydration: resolve up to 2 L0 candidates to canonical L2 sections.
+    """V10.8 hydration: resolve up to 2 L0 candidates to canonical L2 sections.
 
+    Trigger: a prompt pattern hit, or a resolvable canonical candidate whose raw
+    score reaches L2_CANDIDATE_MIN_SCORE ("candidate_match").
     Ambiguity rule: when the top-2 candidates are within L2_AMBIGUITY_MARGIN of
-    each other, report both and select none (never guess between equal L2s).
+    each other, expand both and flag ambiguity (never pick one of them).
     """
     result: dict[str, Any] = {
         "triggered": bool(trigger_reasons),
-        "trigger_reasons": trigger_reasons,
+        "trigger_reasons": list(trigger_reasons),
         "l2_candidates": [],
         "l2_selected": [],
         "ambiguity": False,
@@ -429,10 +438,9 @@ def hydrate_l2(
         "error": None,
         "text": "",
     }
-    if not trigger_reasons:
-        return result
     uri_map = uri_to_local_map()
     resolvable: list[dict[str, Any]] = []
+    seen_canonical: set[str] = set()
     for item in selected:
         uri = str(item.get("uri", ""))
         relative = uri_map.get(uri)
@@ -443,14 +451,22 @@ def hydrate_l2(
             "resolvable": bool(relative),
         }
         result["l2_candidates"].append(record)
-        if relative:
+        if relative and relative not in seen_canonical:
+            seen_canonical.add(relative)
             resolvable.append({**item, "_local": relative})
+    if not trigger_reasons and any(
+        float(item.get("score") or 0) >= L2_CANDIDATE_MIN_SCORE for item in resolvable
+    ):
+        result["trigger_reasons"] = ["candidate_match"]
+        result["triggered"] = True
+    if not result["triggered"]:
+        result["l2_candidates"] = []
+        return result
     if not resolvable:
         result["error"] = "no_resolvable_l2_candidate"
         return result
     if len(resolvable) >= 2 and abs(resolvable[0]["_rank"] - resolvable[1]["_rank"]) < L2_AMBIGUITY_MARGIN:
         result["ambiguity"] = True
-        return result
     chosen = resolvable[:1]
     if len(resolvable) >= 2:
         chosen.append(resolvable[1])
@@ -488,7 +504,7 @@ def build(args: argparse.Namespace, prompt: str) -> tuple[str, bool, dict[str,li
     if team_remote:
         lines.append("- Team remote 被请求，但当前未接入健康的 Team API；未以 team-staging 替代。")
         if hydrate:
-            lines.append("- Team 业务知识请显式调用 team-knowledge-retrieval skill；本 pack 不做默认 Team recall。")
+            lines.append("- Team 业务知识请显式调用 openviking-business-kb-retrieval skill；本 pack 不做默认 Team recall。")
 
     deadline = time.monotonic() + TOTAL_TIMEOUT_SECONDS
     audit_candidates: dict[str,list[dict[str,Any]]] = {}
@@ -528,7 +544,7 @@ def build(args: argparse.Namespace, prompt: str) -> tuple[str, bool, dict[str,li
             if hydrate:
                 lines.append(section("Workspace L0 candidates", workspace_selected, L0_HYDRATE_BUDGET - 100))
                 if memory_selected:
-                    lines.append(section("Session memory candidates", memory_selected, 100))
+                    lines.append(section("Session memory candidates", memory_selected, MEMORY_HYDRATE_BUDGET))
             else:
                 workspace_budget = 700 if memory_selected else WORKSPACE_MEMORY_LIMIT
                 memory_budget = WORKSPACE_MEMORY_LIMIT - workspace_budget
@@ -583,12 +599,9 @@ def build(args: argparse.Namespace, prompt: str) -> tuple[str, bool, dict[str,li
         if hydration_result["text"]:
             lines.append("## L2 自动展开（canonical 本地段落）")
             lines.append(hydration_result["text"])
+            if hydration_result["ambiguity"]:
+                lines.append("- 两个候选分数接近，均已展开、未做取舍；内容冲突时以正式 Source 为准。")
             lines.append("- 以上为已确认 canonical L2 的相关段落；需要完整文件或正式 Source 时继续核验。")
-        elif hydration_result["ambiguity"]:
-            lines.append("## L2 hydration: 候选歧义")
-            for cand in hydration_result["l2_candidates"][:2]:
-                lines.append(f"- {cand.get('canonical_path') or cand.get('uri')} (score={cand.get('score')})")
-            lines.append("- 两个候选分数接近，已报告候选、不自行选择；请指定唯一 L2 或收窄问题。")
         elif hydration_result.get("error"):
             lines.append(f"## L2 hydration: 证据不足")
             lines.append(f"- {hydration_result['error']}：未找到可唯一定位的 canonical L2 段落；不猜测，请指定文件或收窄问题。")

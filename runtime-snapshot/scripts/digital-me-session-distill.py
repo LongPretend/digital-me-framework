@@ -3,7 +3,7 @@ from __future__ import annotations
 import argparse,hashlib,json,subprocess,sys,time,uuid,os
 from pathlib import Path
 from digital_me_recall_audit import connect,resolve_active_ids,redact
-ROOT=Path(os.environ.get("DIGITAL_ME_WORKSPACE", os.environ.get("DIGITAL_ME_ROOT", str(Path(__file__).resolve().parents[1])))); OUTCOMES={'no_change','candidate_created','candidate_updated','pending_created','pending_updated','implemented_artifact','deferred'}
+ROOT=Path(os.environ.get('DIGITAL_ME_WORKSPACE','/path/to/Digital Me')); OUTCOMES={'no_change','candidate_created','candidate_updated','pending_created','pending_updated','implemented_artifact','deferred'}
 def slug(s): return ''.join(c.lower() if c.isalnum() else '-' for c in s).strip('-')[:80] or 'update'
 def display_line(outcome,path=None):
  if outcome=='no_change': return 'Digital Me 更新建议：无新增'

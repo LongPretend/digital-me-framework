@@ -17,19 +17,19 @@ from pathlib import Path
 from typing import Any, Iterable
 
 
-ROOT = Path(os.environ.get("DIGITAL_ME_ROOT", str(Path(__file__).resolve().parents[1])))
+ROOT = Path(os.environ.get("DIGITAL_ME_ROOT", str(Path.home() / "digital-me")))
 POLICY_PATH = Path(os.environ.get("DIGITAL_ME_OV_SYNC_POLICY", str(ROOT / "examples/sync-policy.example.json")))
 SEMANTIC_CANDIDATE_SCRIPT = ROOT / "scripts/openviking-semantic-candidates.py"
-OV_BIN = Path(os.environ.get("DIGITAL_ME_OV_BIN", str(Path.home() / ".local/share/digital-me/openviking/venv/bin/ov")))
+OV_BIN = Path("/Users/operator/Library/Application Support/Digital Me/openviking/venv/bin/ov")
 STATE_PATH = Path(os.environ.get(
     "DIGITAL_ME_OV_STATE_PATH",
-    str(Path.home() / ".local/state/digital-me/openviking-sync/state-v3.json"),
+    "/Users/operator/Library/Application Support/Digital Me/openviking-sync/state-v3.json",
 ))
 MANIFEST_PATH = Path(os.environ.get(
     "DIGITAL_ME_OV_MANIFEST_PATH",
-    str(Path.home() / ".local/state/digital-me/openviking-sync/manifest-v3.json"),
+    "/Users/operator/Library/Application Support/Digital Me/openviking-sync/manifest-v3.json",
 ))
-MANAGED_SYNC_ALERT_PATH = Path(os.environ.get("DIGITAL_ME_OV_ALERT_PATH", str(Path.home() / ".local/state/digital-me/openviking-sync/last-failure.alert")))
+MANAGED_SYNC_ALERT_PATH = Path.home() / "Library/Application Support/Digital Me/openviking-sync/last-failure.alert"
 LOCAL_CONFIG = Path(
     os.environ.get(
         "OPENVIKING_LOCAL_CLI_CONFIG_FILE",
@@ -56,7 +56,7 @@ HISTORICAL_QUEUE_ERROR_BASELINE = {
 }
 MIGRATION_LOCK = Path(os.environ.get(
     "DIGITAL_ME_OV_MIGRATION_LOCK",
-    str(Path.home() / ".local/state/digital-me/openviking-sync/migration.lock"),
+    "/Users/operator/Library/Application Support/Digital Me/openviking-sync/migration.lock",
 ))
 
 SECRET_PATTERNS = [
@@ -1688,7 +1688,7 @@ def main() -> int:
 
 
 if __name__ == "__main__":
-    sys.path.insert(0, str(Path(__file__).resolve().parent))
+    sys.path.insert(0, "/path/to/Digital Me/scripts")
     from ov_v05_router import dispatch as _ov05_dispatch
     _ov05_code = _ov05_dispatch('materials', sys.argv[1:])
     if _ov05_code is not None:

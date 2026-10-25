@@ -503,10 +503,10 @@ class SessionMemoryTest(unittest.TestCase):
     def test_sanitizer_rejects_forbidden_sources(self):
         rejected = [
             "<environment_context>secret</environment_context>",
-            "From: a@example.test\nTo: b@example.test\nSubject: raw email",
+            "From: a@example.com\nTo: b@example.com\nSubject: raw email",
             "A: hello\nB: hi\nA: next\nB: done",
             "token=sk-" + "a" * 30,
-            "read /home/example/.codex/attachments/file.txt",
+            "read /Users/me/.codex/attachments/file.txt",
             "meeting transcript follows",
         ]
         for text in rejected:
@@ -2336,8 +2336,8 @@ class SessionMemoryTest(unittest.TestCase):
             self.assertEqual(MODULE.load_allowlist(allowlist, root), [project.resolve()])
 
     def test_nested_project_matching_prefers_deepest_skr_project(self):
-        root = Path("/example/Documents/KnowledgeBase")
-        nested = root / "Example Knowledge Record V5"
+        root = Path("/Users/example/Documents/SKR")
+        nested = root / "Example Recorder"
         projects = [root, nested]
         cwd = nested / "Sources" / "Feature"
         self.assertEqual(MODULE.match_project(cwd, projects), nested)

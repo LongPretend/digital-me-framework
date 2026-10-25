@@ -5,11 +5,12 @@ import json
 import os
 import re
 import shlex
+import subprocess
 import sys
 import time
 from pathlib import Path
 
-sys.path.insert(0, str(Path(__file__).resolve().parent))
+sys.path.insert(0, "/path/to/Digital Me/scripts")
 
 from digital_me_recall_audit import (  # noqa: E402
     close_session,
@@ -25,8 +26,53 @@ SIMPLE = re.compile(
     re.IGNORECASE,
 )
 DISTILL = Path(
-    str(Path(__file__).resolve().with_name("digital-me-session-distill.py"))
+    "/path/to/Digital Me/scripts/digital-me-session-distill.py"
 )
+CONTEXT_PACK = Path(
+    os.environ.get(
+        "DIGITAL_ME_CONTEXT_PACK",
+        "/path/to/Digital Me/scripts/digital-me-context-pack.py",
+    )
+)
+# Hook recall shares the user's wait: OV gets 5s inside context-pack, the
+# subprocess is hard-capped at 7s, and long pasted prompts are truncated.
+HOOK_RECALL_OV_SECONDS = "5"
+HOOK_RECALL_PROCESS_SECONDS = 7
+HOOK_RECALL_PROMPT_CHARS = 2000
+
+
+def hook_recall(cwd: str, prompt: str, thread_id: str, turn_id: str) -> str:
+    """Run the single auto-recall entrypoint once per non-simple turn (V10.8)."""
+    if os.environ.get("DIGITAL_ME_HOOK_RECALL", "on").lower() == "off":
+        return ""
+    env = os.environ.copy()
+    env["DIGITAL_ME_RECALL_TIMEOUT_SECONDS"] = HOOK_RECALL_OV_SECONDS
+    try:
+        completed = subprocess.run(
+            [
+                sys.executable, str(CONTEXT_PACK), "--scope", "auto", "--hydrate",
+                "--thread-id", thread_id, "--turn-id", turn_id,
+                prompt[:HOOK_RECALL_PROMPT_CHARS],
+            ],
+            cwd=cwd,
+            env=env,
+            text=True,
+            capture_output=True,
+            timeout=HOOK_RECALL_PROCESS_SECONDS,
+            check=False,
+        )
+    except subprocess.TimeoutExpired:
+        return "# Digital Me Recall\n- 本轮 hook recall 超时，回退固定 L1/L2 本地 Context。\n"
+    except OSError:
+        return ""
+    output = completed.stdout.strip()
+    if completed.returncode or not output:
+        return ""
+    return (
+        output
+        + "\n\n- 本轮 recall 已由 UserPromptSubmit hook 完成并记录审计；"
+        "同一任务无需再调用 context-pack，除非主题或 scope 改变。\n"
+    )
 
 
 def activated(cwd: str) -> bool:
@@ -89,9 +135,13 @@ def main() -> int:
             # Prompt registration must not prevent the user request from reaching the agent.
             return 0
         if not simple:
+            recall = hook_recall(cwd, str(data.get("prompt", "")), thread_id, turn_id)
+            context = receipt_reminder(thread_id, turn_id)
+            if recall:
+                context = recall + "\n" + context
             print(json.dumps({"hookSpecificOutput": {
                 "hookEventName": "UserPromptSubmit",
-                "additionalContext": receipt_reminder(thread_id, turn_id),
+                "additionalContext": context,
             }}, ensure_ascii=False))
         return 0
 

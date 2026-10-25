@@ -1,16 +1,12 @@
 #!/usr/bin/env bash
-set -euo pipefail
-SCRIPT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
-PYTHON="${DIGITAL_ME_PYTHON:-python3}"
 _ov05_rc=0
-PYTHONPATH="${SCRIPT_DIR}${PYTHONPATH:+:${PYTHONPATH}}" "$PYTHON" -c 'import sys; from ov_v05_router import dispatch; r=dispatch("maintenance",sys.argv[1:]); sys.exit(42 if r is None else r)' "$@" || _ov05_rc=$?
+/opt/homebrew/bin/python3 -c 'import sys; sys.path.insert(0,"/path/to/Digital Me/scripts"); from ov_v05_router import dispatch; r=dispatch("maintenance",sys.argv[1:]); sys.exit(42 if r is None else r)' "$@" || _ov05_rc=$?
 if [[ "$_ov05_rc" -ne 42 ]]; then exit "$_ov05_rc"; fi
 set -u
 
-OV="$HOME/.local/share/digital-me/openviking/venv/bin/ov"
-SCRIPT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
-SNAPSHOT="${SCRIPT_DIR}/openviking-queue-snapshot.py"
-STATE="$HOME/.local/state/digital-me/openviking-sync/semantic-maintenance-state.json"
+OV="$HOME/Library/Application Support/Digital Me/openviking/venv/bin/ov"
+SNAPSHOT="/path/to/Digital Me/scripts/openviking-queue-snapshot.py"
+STATE="$HOME/Library/Application Support/Digital Me/openviking-sync/semantic-maintenance-state.json"
 SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
 SESSION_MEMORY="${DIGITAL_ME_OV_SESSION_MEMORY_SCRIPT:-${SCRIPT_DIR}/digital-me-session-memory.py}"
 
@@ -79,7 +75,7 @@ else
 fi
 
 for suffix in weeknight sat sun; do
-  label="org.digitalme.openviking-semantic-maintenance-$suffix"
+  label="com.example.digitalme.openviking-semantic-maintenance-$suffix"
   output="$(launchctl print "gui/$(id -u)/$label" 2>/dev/null || true)"
   state="$(printf '%s\n' "$output" | awk -F'= ' '/state =/{print $2; exit}')"
   runs="$(printf '%s\n' "$output" | awk -F'= ' '/runs =/{print $2; exit}')"
@@ -98,7 +94,7 @@ else
   echo "ledger=missing"
 fi
 
-latest_run="$(find "${DIGITAL_ME_ROOT:-${SCRIPT_DIR}/..}/runs" \
+latest_run="$(find "/path/to/Digital Me/runs" \
   -maxdepth 1 -type d -name '*openviking-semantic-maintenance*' \
   -print 2>/dev/null | sort | tail -1)"
 latest_scheduled=""
@@ -108,7 +104,7 @@ while IFS= read -r candidate; do
     break
   fi
 done < <(
-  find "${DIGITAL_ME_ROOT:-${SCRIPT_DIR}/..}/runs" \
+  find "/path/to/Digital Me/runs" \
     -maxdepth 1 -type d -name '*openviking-semantic-maintenance*' \
     -print 2>/dev/null | sort -r
 )

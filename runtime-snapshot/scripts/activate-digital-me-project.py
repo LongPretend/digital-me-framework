@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Install or verify the cross-agent Digital Me runtime manifest v10.7."""
+"""Install or verify the cross-agent Digital Me runtime manifest v10.9."""
 
 from __future__ import annotations
 
@@ -15,7 +15,7 @@ from pathlib import Path
 
 
 SCHEMA_VERSION = 2
-RUNTIME_VERSION = "10.7"
+RUNTIME_VERSION = "10.9"
 BEGIN = "<!-- BEGIN DIGITAL ME ACTIVATION -->"
 END = "<!-- END DIGITAL ME ACTIVATION -->"
 MANIFEST_PATH = Path(".digital-me/runtime-manifest.md")
@@ -33,7 +33,7 @@ ALL_AGENTS = ("codex", "claude", "workbuddy")
 LEGACY_WORKBUDDY_SIGNATURES = (
     "digital_me: enabled",
     "# Digital Me Project Activation",
-    "This WorkBuddy project uses a configured local Digital Me workspace.",
+    "This WorkBuddy project uses Operator's local Digital Me workspace.",
 )
 
 
@@ -76,6 +76,8 @@ def validate_runtime_root(root: Path) -> list[Path]:
         "scripts/digital-me-session-memory.py",
         "scripts/configure-openviking-session-memory.py",
         "scripts/resolve-codex-luna-model.py",
+        "context/distilled/runtime-routing-reference.md",
+        "context/distilled/runtime-ov-reference.md",
     )
     return [root / relative for relative in required if not (root / relative).is_file()]
 
@@ -87,160 +89,86 @@ def manifest_content(project: Path, root: Path) -> str:
 
 - Schema version: `{SCHEMA_VERSION}`
 - Runtime contract version: `v{RUNTIME_VERSION}`
+- Layout revision: `2026-10-25-compact`
 - Digital Me root: `{root}`
 - Runtime brief version: `{brief_version}`
 - Project root: `{project}`
 - Decision Log: `{decision_log}`
 
-本文件是该项目供 Codex、Claude 与 WorkBuddy 共同读取的唯一跨 Agent 运行契约。各 adapter 只负责指向本文件，不维护独立完整规则。
+本文件是 Codex、Claude、WorkBuddy 共用契约；adapter 只指向本文件。布局修订不改 v10.9 行为。
 
-## 项目路由
+## 来源与分层加载
 
-- 先使用当前项目的正式 source、项目规则与本 manifest；需要 Digital Me 背景时再按 L1/L2/L3 路由到 `{root}`。
-- OpenViking 只提供参考记忆。正式 source、当前项目文件与已确认 canonical Digital Me 文件优先。
-- Decision Log 只保存最小决策索引；需要细节时沿 `source` 回到 canonical 文件核验。
+- 先用当前项目正式 source、项目规则与本 manifest；Digital Me 背景按 L1/L2/L3 加载。Decision Log 只存索引，细节回到 source 核验。
+- 数据优先级：用户指定的正式 source > 当前项目文件 > 已确认 canonical L2 > OpenViking Resource > OpenViking Session Memory。OpenViking 内容始终是参考记忆。
+- L1：非简单任务读取 `{root}/context/distilled/runtime-brief.md` 与 `{root}/private/persona/runtime-core.md`；业务沟通追加 `{root}/context/distilled/communication-brief.md`。
+- L2：项目、材料、proposal、workflow、指标口径或跨项目任务按需读取 bootstrap context、context/skills index 和匹配资料。
+- L3：仅在用户要求个人背景、leadership review、敏感协同、persona/master context 或深层判断时读取必要 private 文件；不默认展开完整 private。
+- 委派判断或 UI 连续操作 gate 前必须读取 [runtime routing reference](<{root}/context/distilled/runtime-routing-reference.md>)。手动 hydration、OpenViking 诊断/配置或 receipt/hook 维护前必须读取 [runtime and OpenViking reference](<{root}/context/distilled/runtime-ov-reference.md>)。引用文件缺失时，activation 不完整；停止实质执行并运行 canonical `--check`。
 
-## L1 / L2 / L3
+## 执行原则
 
-- L1：非简单任务读取 `{root}/context/distilled/runtime-brief.md` 与 `{root}/private/persona/runtime-core.md`；业务沟通任务追加 `{root}/context/distilled/communication-brief.md`。
-- L2：项目、材料、proposal、workflow、指标口径或跨项目任务按需读取 `{root}/context/distilled/bootstrap-context.md`、`{root}/context/index.md`、`{root}/skills/index.md` 及匹配的 project/resource 文件。
-- L3：仅在用户明确要求个人背景、leadership review、敏感协同、persona/master context 或深层判断时，按 Digital Me 规则读取必要的 private 文件；不得默认展开完整 private。
+- 以第一性原理思考：先确认真实目标、约束和成功标准，再基于事实选择方法，不直接套用惯例或模板；区分事实与假设，遵守明确授权和正式规则。
+- 项目陷阱记录：`{project / 'PITFALLS.md'}`。新实质执行任务前查相关项；只把已验证的问题合并写回该文件；文件不存在时不创建空文件。
+- 部署、发布或生产工作将相关 performance budget / baseline 纳入设计与验收，按代表性负载做相称验证；预算未知时标记 gap，不假装通过。
+- UI 遵循：“Avoid unnecessary secondary labels and descriptions. Let the layout do the explaining.” 保留必要的操作、错误和无障碍标签。
 
-## Progressive Disclosure (L0 → L2 Hydration)
+## 数据、隐私与 OpenViking
 
-- Recall 唯一入口：`{root}/scripts/digital-me-context-pack.sh --scope auto --hydrate`；Codex、Claude 与 WorkBuddy 共用这一中央实现，各 adapter 不复制 Persona/Context/Skill。
-- 固定流程：简单任务判断 → 固定 L1 加载 → OpenViking L0 Recall（最多 3 个候选）→ hydration gate 判断 → 自动展开最多 2 份相关 canonical 本地 L2 → 需要时核验正式 Source → 基于已读取内容完成任务。
-- L2 自动展开条件：项目现状/进度/风险/owner；指标口径/业务规则/日期边界；历史决策/会议结论/方案变化；具体工作流/Skill 使用规则；Persona/管理判断/沟通取舍（走 L3）；用户要求"结合我的情况/根据之前记录"；用户要求引用、证据或来源。简单翻译、格式转换、时间查询、不依赖背景的改写继续跳过。
-- Hydration 规则：只读 L0 已返回的候选；优先 canonical 本地 L2；每份 L2 只提取与问题相关的段落；L0 路由摘要约 400 字符 + L2 相关段落约 1,600 字符，总注入约 2,000 字符；L3 Persona 另保留约 800 字符。
-- 歧义与证据：top-2 L2 候选分数接近、找不到唯一 L2、内容冲突或证据不足时报告候选，不猜测、不自行选择。
-- 数据源优先级：用户指定的正式 Source > 当前项目文件 > 已确认 canonical L2 > OpenViking Resource > OpenViking Session Memory；Session Memory 只提供线索，稳定事实继续核验 canonical 或正式 Source。
-- Team OpenViking 路由：个人工作背景走本机 Digital Me OpenViking；Team 业务知识显式调用 `team-knowledge-retrieval` 并返回 Team L2 原文证据包；连接诊断或未配置走 `openviking-team-client.sh`；Team KB 不进入每次对话的默认 Recall。
-- Audit：每次 Recall 记录 L0 候选 URI/分数、hydration 是否触发、触发原因、实际读取的 L2 URI、段落 checksum（不记录完整敏感正文）、Source 核验标记、fallback/错误与耗时（recall-audit DB schema v6 的 `hydrations` 表）。
-- OpenViking 不可用时 12 秒内回退固定 L1，本次任务继续执行；L2 hydration 只读，OpenViking 内容继续标记为"参考记忆"。
+- `workspace` 仅保存脱敏、可审计材料；`private` 只在本机按需读取，不复制到共享或远程资产。
+- `team-staging/approved/` 只接收脱敏、review 并登记 manifest 的候选；`team-remote` 独立授权验证。同步、MR、团队 ingest 需单独授权。
+- 不复制完整 private/context，不保存 credentials、tokens、raw chat/email、录音、未脱敏 transcript 或本地 MCP 配置。
+- Codex、Claude Code 与 OpenCode 用官方 lifecycle plugin 自动 recall/capture，共用 `account=default`、`user=default`、`plugin.peerSource=none`、`recallPeerScope=all` 的 user-level self/peer memory；可在本机捕获 tool call/result。
+- WorkBuddy official ingest watch 保留来源 peer attribution 并 capture self/peer；无自动 prompt recall，需经官方 MCP 显式 recall且不保证自动注入；细节见 OpenViking reference。
+- 不增加第二套 capture pipeline/filter；项目 receipt hooks 不做 OpenViking recall/capture。
+- 本机 OpenViking long-term extractor 必须通过 `{root}/scripts/configure-openviking-session-memory.py --check`：VLM 经本机代理使用公司 LLM Gateway 模型（thinking disabled），不得使用个人账号或第三方直连；embedding 与 query planner 留在本机。原生记忆提取保持开启。Gateway 额度不足时蒸馏暂停并在恢复后补齐；`Rollback OV VLM Local.command` 可切回本机 `qwen3.5:4b`，回退时保留数据。
+- OpenViking 不可用时 12 秒内回退固定 L1 并继续；L2 hydration 只读。Recall audit、Team routing、hydration limits 与 maintenance rules 见 OpenViking reference。
 
-## 数据与知识边界
+## 写入、回执与表达
 
-- `workspace` 保存脱敏、可审计的 context、skills、resources、runs 与 proposals。
-- `private` 只在本机按需读取，不得复制到项目 adapter、manifest、Git、团队资产、外部 connector 或远程系统。
-- `team-staging` 只接收已脱敏、已 review 且登记 manifest 的候选资产；`team-remote` 必须独立授权和验证，不与本机 private/workspace 混用。
-- 不复制完整 private/context，不写入 credentials、token、raw chats、录音、未脱敏 transcript 或本地 MCP 配置。
+1. 写入前锁定 source、target、权限、precondition、允许范围和验收标准；只改明确授权对象，保留 unmanaged 内容与未提交改动。
+2. 外部写入、发布、发送、删除、覆盖、push 或生产操作需当前任务明确授权，不得由 adapter 扩权。完成后按资产类型回读值、结构、格式、布局或用户可见状态；调用成功不等于完成。
+3. 重要决策写入 `{decision_log}` 最小索引；完整证据留在 source/run/proposal。
+- 每个非简单 turn 最终回复前运行 `{root}/scripts/digital-me-session-distill.py record`，绑定 exact `thread_id + turn_id` 并记录实际 outcome。简单翻译、时间查询与纯格式转换可跳过。
+- outcome 为 `no_change`、`candidate_created/updated`、`pending_created/updated`、`implemented_artifact` 或 `deferred`。未确认内容只进 candidate/pending，不自动改 Persona、Context 或 Skill canonical。
+- Codex/Claude Stop 对缺失 receipt 写入 `deferred / missed_distillation` fallback，exit 0、空 stdout、不阻塞任务；WorkBuddy 没有等同 Stop fallback。具体 lifecycle 与维护规则见 OpenViking reference。
+- 最终回复固定附加 deterministic 状态行：`Digital Me 更新建议：无新增` 或 `candidate / pending / implemented / deferred`。
 
-## Session Memory
+## Agent 路由 Gate
 
-- `.digital-me/session-memory.json` 独立控制 Capture；默认 `enabled=true`，可通过 activation `--session-memory off` 关闭。Recall 仍只由 `scripts/digital-me-context-pack.sh --scope auto --hydrate` 触发，Canonical Promotion 仍走 proposal + 人工确认。
-- Codex、Claude 与 WorkBuddy 的 thin lifecycle hooks 都调用 `{root}/scripts/digital-me-session-memory.py`；Codex/Claude 的项目级 hooks 由 activation 安装，WorkBuddy 的用户级 hooks 单独安装到 `~/.workbuddy/settings.json`。不复制完整 memory plugin，也不增加第二个 auto recall。
-- Session message 不设置 `peer_id`，使用 `self=true / peer=false` 写入共享的 `viking://user/default/memories`；跨 Agent 读取同一 self memory。
-- Capture 只允许安全清洗后的 `user` / `assistant` 纯文本。system、developer、tool、附件、环境注入、raw chat/email/transcript、token、credential 命中时整条丢弃。
-- WorkBuddy 原生 Memory 需先在 WorkBuddy「设置 → 记忆」中关闭，capture 才允许打开；关闭后由用户级 hooks 接入，不回填 WorkBuddy 历史。
-- 本机 OpenViking long-term extractor 必须通过 `{root}/scripts/configure-openviking-session-memory.py --check`：VLM 使用本机 `qwen3.5:4b`，原生记忆提取保持开启，query planner 保持 intent 专用模型。常规摘要与记忆蒸馏默认非 thinking；thinking 是可选推理模式，不作为后台处理硬要求。回退到备份时保留该备份的模型设置。
-- scratch、临时测试和 throwaway session 默认 bypass；commit 失败保留 cursor/state，由 SessionStart orphan recovery 重试。
+- Main Agent 默认端到端负责 context、授权、工具执行、source/write/readback 与最终验收；resolver 或 spawn 失败必须停止并报告，不静默改为 parent 执行。
+- 每次 delegation 判断前确认 active main model。GPT-5.6 Sol、GPT-6 Sol、GPT-6.1 Sol、GPT-6 Astra 命中 bounded execution gate 时，必须自动交给一个 `luna_executor`，除非用户明确禁用 subagent；未知或无法确认的 parent fail closed。
+- bounded gate 要求 target、constraints、expected outcome 与验证清楚，关键方案已由 Main Agent 决定，scope 可独立验收且低风险、可逆。纯问答、解释、review、diagnosis、planning、模糊决策、阻塞主流程、强耦合、同资产并发写、高风险或不可逆工作留在 Main Agent。
+- 未命中 bounded gate 的自动委派须有独立并行、输出隔离、成熟批量 skill 或独立交叉验证收益。用户要求使用 subagent 不扩大 source、write 或权限。
+- scope 与授权已锁定且预计超过约 10 步的固定 UI 操作触发同一 bounded gate，并遵守相同排除条件。
+- GPT-5.6 Luna 或 GPT-6 Luna parent 命中时由 parent 直接执行，不创建 child executor。每 turn 最多一个 Luna；高风险外部写入由 Main Agent 统一授权和验收。
+- `.codex/agents/execution-agent.toml` 是 v10.9 optional worker 配置；activation 仅安装或校验，不创建运行中的 agent。
 
-## End-of-Task Distillation Gate
-
-- 每个非简单 turn 预期由 Agent 在最终回复前调用 `{root}/scripts/digital-me-session-distill.py record`，记录本轮实际 outcome 并绑定 exact `thread_id + turn_id`；简单翻译、时间查询与纯格式转换可跳过。
-- outcome 统一为 `no_change`、`candidate_created`、`candidate_updated`、`pending_created`、`pending_updated`、`implemented_artifact` 或 `deferred`。未确认信息只能进入 candidate/pending proposal，不得自动修改 Persona、Context 或 Skill canonical。
-- Codex 与 Claude 的 `UserPromptSubmit` 提供 best-effort 提醒；`Stop` 按 exact `thread_id + turn_id` 检查 receipt，缺失时自动、幂等地写入 `deferred / missed_distillation` fallback，以 exit 0、空 stdout 返回，不阻塞任务。之后由 Agent 写入的真实 receipt 按 `created_at` 成为最新结果；`SessionEnd` 关闭 session。审计库不可用时仅将短诊断写入 stderr，exit 0，不输出补录命令或伪造 receipt。
-- WorkBuddy 仍由 adapter/runtime 指引 Agent 按本轮实际结果记录 receipt 和状态；不宣称有等同的 Stop hook fallback。
-- 最终回复固定附加一行由 deterministic mapping 生成的状态：`Digital Me 更新建议：无新增`，或对应的 `candidate`、`pending`、`implemented`、`deferred` 状态。该机制不增加第二次 LLM、额外 Recall 或 subagent。
-
-## 表达规则
-
-- 默认中文为主；专有名词、系统名、职能称呼和常用业务表达可以保留英文。
-- SeaTalk、邮件、PMO tracker、会议 update、deck note 等业务沟通遵循 communication brief，优先写当前情况、证据、风险、owner/PIC、待确认项和下一步。
-- 不编造数字、owner、source、完成状态或因果；未确认内容明确标记为待确认。
-- 除非用户明确要求正式报告、完整分析框架或固定模板，简单问题直接回答，复杂内容才按实际需要分层；不固定使用三段式、三点式或咨询报告式标题。
-- 直接陈述判断和定义，避免“不是 A，而是 B”、先否定再定义、重复换句话说、段尾升华和泛化的正确废话。
-- 优先使用具体动作、对象、数据、负责人和限制条件，减少抽象名词、高级词、工整排比、过渡词、冒号、括号和过度谨慎限定。
-- 输出范围跟随用户当前问题，不主动补齐无关的风险、长期方案、替代路线或额外下一步；内容数量和句子长短由信息本身决定，不为形式凑整。
-- 方案必须反映真实约束，包括已有系统、历史限制、成本、owner、日期和执行问题；没有实际依据时不写装饰性完整方案。
-
-## Source / Write / Readback Gate
-
-1. 写入前锁定 source、target、权限边界、precondition、允许范围和验收标准。
-2. 只修改明确授权的文件、字段、range 或对象；保留 managed block 外的用户内容和已有未提交改动。
-3. 外部写入、发布、发送、删除、覆盖、push 或生产操作必须遵守当前任务的明确授权，不得由 adapter 扩权。
-4. 写入后必须按资产类型回读值、结构、格式、视觉布局或用户可见状态；工具调用成功本身不等于交付完成。
-5. 重要决策写入 `{decision_log}` 的最小索引，完整证据保留在 source/run/proposal。
-
-## Agent 路由与质量 Gate
-
-- 主 Agent 默认端到端负责 context、工具执行、source/write/readback 与最终验收。
-- 每次 delegation 判断前，重新运行 `python3 scripts/resolve-codex-luna-model.py`，以当前 `CODEX_SESSION_ID` 对应 main rollout 的最新 `turn_context.payload.model` 识别实际主模型。明确支持 GPT-5.6 Sol、GPT-6 Sol、GPT-6.1 Sol、GPT-6 Astra；用户在同一 parent session 中切换模型无需重新 activation 或维护 `current_model` 状态。未知主模型 fail closed。
-- 当 active main model 为 GPT-5.6 Sol、GPT-6 Sol、GPT-6.1 Sol 或 GPT-6 Astra，且任务命中 bounded execution gate 时，必须自动委派给一个 `luna_executor`：scope、目标和验收证据明确；关键判断与方案选择已由主 Agent 完成；Luna 无需重新解释用户意图或在实质不同的方案间做选择；工作风险低、可逆、可独立验收。除非用户明确禁用 subagent，命中后不得由主 Agent直接完成执行。
-- 纯问答、解释、review、diagnosis、planning、简单翻译、时间查询和不需要工具的格式调整由主 Agent直接完成，不为路由而创建 worker。立即阻塞主流程、强耦合、同一资产并发写、高风险或不可逆写入、scope/验收不清楚的任务也不自动委派。
-- bounded execution 根据 parent 的完整 model ID 命名空间选择 `GPT-6 Luna`，缺失时回退 `GPT-5.6 Luna`。完整 model ID 的两种形式均有效：无 `--` 的 native slug 仅在与 live registry slug 完全相同时可用；带 `--` 的 qualified ID 保留完整 profile，并只解析同 profile 的 Luna。两种 namespace 不得交叉 fallback；不得根据 family 名猜测 registry 未列出的 model ID。所选 executor 固定 `reasoning_effort = "max"`、`fork_context = false`；每个 turn 最多创建一个 `luna_executor`，只接收 bounded execution brief。parent 为 GPT-5.6 Luna 或 GPT-6 Luna 时，resolver 返回 `DIRECT_EXECUTION: <完整 parent model ID>`，由 parent 直接执行符合边界的任务，不 spawn、不因 self-delegation 标记 BLOCKER。主 Agent 的 reasoning effort 继续由当前用户 / profile 控制。
-- 未命中 bounded execution gate 时，只有在两个以上独立并行子任务、大量中间输出隔离、成熟 skill 批量任务或独立交叉验证带来明确收益时才自动委派其他 subagent。用户可要求使用或禁用 subagent，但不得扩大 source、write 或权限边界。
-- 每次路由必须在执行前输出 `Routing receipt`，包含 decision、reason、parent model、agent role、resolved model 和 effort；最终验收再回报 changed files、validation 与 unresolved issues。resolver 或 spawn 失败时 receipt 标记 `blocked`，不得静默回到主 Agent 执行。
-- 模型路由：GPT-6 Sol 是默认主模型；同一 session 可切换 GPT-5.6 Sol、GPT-6 Sol、GPT-6.1 Sol 与 GPT-6 Astra。四者都直接判断是否委派给同一命名空间的 GPT-6 Luna executor；qualified ID 只使用同 profile target，native ID 只使用无 profile 的精确 registry slug；对应 namespace 下缺失时回退 GPT-5.6 Luna executor；分析、root-cause、架构、冲突与关键取舍由当前主 Agent 保留。高风险外部写入由主 Agent 统一授权和验收。
-- `.codex/agents/execution-agent.toml` 仅作为 v10.7 optional bounded worker 的受管配置；activation 只安装或校验配置，不创建运行中的 agent。
-- `--check` 检查 manifest、session-memory、lifecycle hooks、activation state、optional worker、managed block 与 checksum；模型输出仍需 source-backed readback 与人工业务验收。
+`--check` 校验 manifest、session-memory、lifecycle hooks、activation state、optional worker、managed block 与 checksum。所有交付仍需 source-backed readback 和人工业务验收。
 """
 
 
 def adapter_block(agent: str) -> str:
     labels = {"codex": "Codex", "claude": "Claude", "workbuddy": "WorkBuddy"}
-    extra = ""
-    routing = (
-        "- 主 Agent 默认端到端负责 context、source/write/readback 和最终验收；subagent 仅在 deterministic gate 命中或用户明确要求时使用，且必须 scope 清晰、结果可独立验收。\n"
-        "- 当前 GPT-5.6 Sol / GPT-6 Sol / GPT-6.1 Sol / GPT-6 Astra 主模型的 bounded execution gate 命中时，低风险、可逆、scope 明确且可独立验收的执行工作必须自动交给一个 `luna_executor`；其他自动委派仍需满足独立并行、输出隔离、成熟批量 skill 或独立交叉验证收益。\n"
-        "- 纯问答与需要主 Agent判断的工作直接处理；立即阻塞主流程、强耦合、同一资产并发写、高风险或不可逆写入禁止自动委派。用户不得借 override 扩大 source、write 或权限边界。"
-        if agent == "codex"
-        else "- 主 Agent 默认端到端负责 context、工具执行、source/write/readback 和最终验收；subagent 仅在 deterministic gate 命中或用户明确要求时使用。\n"
-        "- 自动委派前必须 scope 清晰、可独立验收，并满足至少一项收益：两个以上独立并行子任务、大量中间输出隔离、成熟 skill 批量任务、独立交叉验证。\n"
-        "- 立即阻塞主流程、强耦合、短任务、同一资产并发写、高风险写入禁止自动委派；用户不得借 override 扩大 source、write 或权限边界。"
-    )
-    if agent == "codex":
-        extra = (
-            "\n- Codex 的 bounded worker 由 deterministic gate 或用户明确要求触发；主 Agent 保留最终授权和验收。"
-            "\n- Main agent owns reasoning, planning, consequential decisions, ambiguity handling, and final integration/review。"
-            "\n- 每次 delegation 判断前重新运行 `python3 scripts/resolve-codex-luna-model.py`，从当前 `CODEX_SESSION_ID` 对应 main rollout 的最新 `turn_context.payload.model` 识别实际主模型。GPT-5.6 Sol、GPT-6 Sol、GPT-6.1 Sol 与 GPT-6 Astra 是明确支持的主模型；同一 parent session 可手动切换，无需重新 activation 或维护 `current_model` 状态。未知主模型 fail closed。"
-            "\n- 解析器优先选择同一命名空间的 GPT-6 Luna，仅目标缺失时回退 GPT-5.6 Luna。"
-            "\n- 当前主模型为 GPT-5.6 Sol、GPT-6 Sol、GPT-6.1 Sol 或 GPT-6 Astra，且 requested change/target/constraints/expected outcome 明确、关键判断与方案选择已完成、Luna 无需重新解释意图或独立做关键选择、结果可检查、工作低风险且可逆时，命中 bounded execution gate，必须自动委派给 `luna_executor`。除非用户明确禁用 subagent，命中后不得由主 Agent直接完成执行。"
-            "\n- `luna_executor` 适合执行已确定方案、已知 root cause 的具体修复、明确的文件编辑/转换、重复性批量修改和直接相关验证。"
-            "\n- 纯问答、解释、review、diagnosis、planning、简单翻译、时间查询和不需要工具的格式调整留在主 Agent。需求澄清、架构或产品决策、重大方案比较、多原因 root-cause diagnosis、冲突要求、强耦合工作、高风险或不可逆写入和失败后的 replanning 也留在主 Agent。"
-            "\n- 委派时临时生成简短 execution brief，按需包含 `Target`、`Changes`、`Constraints`、`Validation`；复用 `.codex/agents/execution-agent.toml` 中 `name = \"luna_executor\"` 的 native role。每次委派前运行 `python3 scripts/resolve-codex-luna-model.py`，仅从当前 `CODEX_SESSION_ID` 对应 main-agent rollout 文件的最新 `turn_context.payload.model` 取得完整 active model ID；`session_meta` provenance 和 child session 不参与 routing。先核对 parent ID 是否与 live registry 中的完整 slug 精确一致；GPT-5.6 Luna / GPT-6 Luna 的 `DIRECT_EXECUTION` 结果由 parent 直接执行，不传入 spawn_agent。完整 model ID 的两种形式均有效：无 `--` 的 native slug 仅在与 live registry slug 完全相同时可用；带 `--` 的 qualified ID 保留完整 profile，并只解析同 profile 的 Luna。两种 namespace 不得交叉 fallback；不得根据 family 名猜测 registry 未列出的 model ID。仅将解析器 stdout 返回的完整 resolved model ID 显式传给 native `spawn_agent` 的 `model`，同时必须显式传入 `reasoning_effort = \"max\"` 和 `fork_context = false`。找不到可靠的 current main-agent turn context、解析失败、未知非 Luna 主模型、同一命名空间的两种 Luna target 均不存在或所选 target 不支持 `max` 时 fail closed，禁止委派、静默使用默认 effort、降级 effort、手写具体账号或跨 namespace fallback。"
-            "\n- Luna 只执行 brief 及直接相关验证，返回 changed files、changes made、tests/command result、git diff summary、validation status、unresolved issues；不得重新设计或猜测 material decision，遇到 material ambiguity 时停止相关部分并回报主 Agent。"
-            "\n- 委派流程：Main Agent → execution brief → Luna 执行并验证 → 返回结果 → Main Agent review 并继续。"
-            "\n- 每个 turn 最多创建一个 `luna_executor`。委派前输出 `Routing receipt`，包含 decision、reason、parent model、agent role、resolved model 和 effort；最终验收回报 changed files、validation 与 unresolved issues。resolver 或 spawn 失败时标记 `blocked`，不得静默回到主 Agent 执行。parent 为 GPT-5.6 Luna 或 GPT-6 Luna 时，resolver 返回 `DIRECT_EXECUTION: <完整 parent model ID>`，由 parent 直接执行符合边界的任务，不 spawn、不因 self-delegation 标记 BLOCKER。"
-        )
-    elif agent == "workbuddy":
-        extra = (
-            "\n- 已 activation 的项目调用 `digital-me-workspace` skill；该 skill 只做 manifest "
-            "路由与本机 recall adapter。"
-        )
-    session_hooks = (
-        "\n- Codex/Claude 的 `UserPromptSubmit` 提供 best-effort 提醒；`Stop` 按 exact "
-        "`thread_id + turn_id` 检查 receipt，缺失时自动、幂等地写入 "
-        "`deferred / missed_distillation` fallback，以 exit 0、空 stdout 返回，不阻塞任务。"
-        "之后由 Agent 写入的真实 receipt 按 `created_at` 成为最新结果；`SessionEnd` 关闭 session。"
-        "审计库不可用时仅将短诊断写入 stderr，exit 0，不输出补录命令或伪造 receipt。"
-        if agent in {"codex", "claude"}
-        else "\n- WorkBuddy 由 adapter/runtime 指引 Agent 按本轮实际结果记录 receipt 和状态；"
-        "当前不宣称有等同的 Stop hook fallback。"
-    )
-    session_extra = (
-        "\n- Session Capture 与 Recall 分离：本 adapter 只调用中央 lifecycle capture；"
-        "`context-pack --hydrate` 是唯一 auto recall 入口（L0 → hydration gate → L2 自动展开）。"
-        "\n- 每个非简单 turn 预期由 Agent 在最终回复前记录本轮实际 outcome 的 exact-turn "
-        "distillation receipt；简单翻译、时间查询与纯格式转换可跳过。"
-        + session_hooks
-        + "\n- 最终回复固定附加 `Digital Me 更新建议：...` 状态行。"
+    workbuddy = (
+        "\n- 已 activation 项目使用 `digital-me-workspace` skill，并以 manifest 为唯一运行契约。"
+        if agent == "workbuddy"
+        else ""
     )
     return f"""{BEGIN}
 <!-- DIGITAL ME ACTIVATION VERSION: {RUNTIME_VERSION} -->
 # Digital Me Runtime Adapter ({labels[agent]})
 
 - Canonical contract: `.digital-me/runtime-manifest.md`
-- 做实质性建议、编辑或工具操作前读取并遵循该 manifest；adapter 不复制完整 runtime/private/context。
-- manifest 缺失、checksum 漂移或 managed block 校验失败时停止实质执行，并运行 canonical activation `--check`。
-- 保留 managed block 外的项目规则和用户内容。{extra}{session_extra}
-{routing}
+- 做实质性建议、编辑或工具操作前读取并遵循该 manifest。
+- manifest 缺失、checksum 漂移或 managed block 校验失败时，停止实质执行并运行 canonical activator `--check`。
+- 保留 managed block 外的项目规则和用户内容。{workbuddy}
 
 {END}"""
 
 
 def execution_agent_content() -> str:
-    return '''# DIGITAL ME MANAGED OPTIONAL BOUNDED WORKER v10.7
+    return '''# DIGITAL ME MANAGED OPTIONAL BOUNDED WORKER v10.8
 name = "luna_executor"
 description = "Digital Me Luna executor；仅接收主 Agent 已明确的 execution brief。模型与 reasoning effort 由 native spawn_agent 调用固定。"
 developer_instructions = """
@@ -265,11 +193,23 @@ def session_memory_data(enabled: bool) -> dict[str, object]:
         "enabled": enabled,
         "openviking_url": "http://127.0.0.1:1933",
         "memory_types": ["preferences", "entities", "events", "profile"],
-        "recall": {
-            "auto_entrypoint": "scripts/digital-me-context-pack.sh --scope auto",
-            "unique_auto_recall": True,
+        "official_plugin": {
+            "agents": ["codex", "claude", "opencode"],
+            "auto_recall": True,
+            "auto_capture": True,
+            "account": "default",
+            "user": "default",
+            "peer_source": "none",
+            "recall_peer_scope": "all",
+            "self_enabled": True,
+            "peer_enabled": True,
+            "memory_target": "viking://user/default/memories",
+            "capture_tool_calls_and_results": "permitted_local",
         },
         "capture_policy": {
+            "scope": "official_session_memory",
+            "source_peer_attribution": "preserved",
+            "history_backfill": False,
             "allowed_roles": ["user", "assistant"],
             "drop_entire_message_on_sensitive_match": True,
             "forbidden": [
@@ -288,22 +228,33 @@ def session_memory_data(enabled: bool) -> dict[str, object]:
         "agents": {
             "codex": {
                 "capture": True,
-                "adapter": "thin-hook",
-                "memory_target": "self",
-                "events": ["SessionStart", "Stop", "PreCompact"],
+                "adapter": "official-plugin",
+                "memory_target": "viking://user/default/memories",
+                "events": ["SessionStart", "UserPromptSubmit", "Stop", "PreCompact", "SessionEnd"],
             },
             "claude": {
                 "capture": True,
-                "adapter": "thin-hook",
-                "memory_target": "self",
-                "events": ["SessionStart", "Stop", "PreCompact", "SessionEnd"],
+                "adapter": "official-plugin",
+                "memory_target": "viking://user/default/memories",
+                "events": ["SessionStart", "UserPromptSubmit", "Stop", "PreCompact", "SessionEnd"],
             },
             "workbuddy": {
                 "capture": enabled,
-                "adapter": "thin-hook",
-                "memory_target": "self",
-                "events": ["SessionStart", "Stop", "PreCompact", "SessionEnd"],
+                "adapter": "official-ingest",
+                "memory_target": "self+peer",
+                "account": "default",
+                "user": "default",
+                "recall_peer_scope": "all",
+                "source_peer_attribution": "preserved",
+                "recall": "explicit-official-mcp",
+                "automatic_prompt_injection": False,
                 "history_backfill": False,
+            },
+            "opencode": {
+                "capture": enabled,
+                "adapter": "official-plugin",
+                "memory_target": "viking://user/default/memories",
+                "events": ["session-start", "chat.message", "session.idle", "session.compacting", "session.end"],
             },
         },
         "canonical_promotion": {
@@ -319,50 +270,15 @@ def session_memory_data(enabled: bool) -> dict[str, object]:
     }
 
 
-def hook_command(root: Path, agent: str, event: str) -> str:
-    return (
-        f'python3 "{root}/scripts/digital-me-session-memory.py" '
-        f"hook --agent {agent} --event {event}"
-    )
-
-
 def receipt_hook_command(root: Path, event: str) -> str:
     return f'python3 "{root}/scripts/digital-me-recall-hook.py" {event}'
 
 
 def required_hooks(root: Path, agent: str) -> dict[str, list[dict[str, object]]]:
-    if agent == "codex":
-        events = {
-            "SessionStart": ("startup|clear|resume", "session-start", 30),
-            "Stop": ("*", "stop", 45),
-            "PreCompact": ("*", "pre-compact", 180),
-        }
-    elif agent == "claude":
-        events = {
-            "SessionStart": ("", "session-start", 30),
-            "Stop": ("", "stop", 45),
-            "PreCompact": ("", "pre-compact", 180),
-            "SessionEnd": ("", "session-end", 180),
-        }
-    else:
+    if agent not in {"codex", "claude"}:
         return {}
     result: dict[str, list[dict[str, object]]] = {}
-    for name, (matcher, event, timeout) in events.items():
-        entry: dict[str, object] = {
-            "hooks": [
-                {
-                    "type": "command",
-                    "command": hook_command(root, agent, event),
-                    "timeout": timeout,
-                    "statusMessage": f"Digital Me session memory {event}",
-                }
-            ]
-        }
-        if matcher:
-            entry["matcher"] = matcher
-        result[name] = [entry]
     receipt_events = {
-        "UserPromptSubmit": ("prompt", 10),
         "Stop": ("stop", 10),
         "SessionEnd": ("end", 10),
     }
@@ -381,6 +297,64 @@ def required_hooks(root: Path, agent: str) -> dict[str, list[dict[str, object]]]
             entry["matcher"] = "*"
         result.setdefault(name, []).append(entry)
     return result
+
+
+def is_legacy_capture_command(command: object, agent: str) -> bool:
+    return (
+        isinstance(command, str)
+        and "digital-me-session-memory.py" in command
+        and f"--agent {agent}" in command
+    )
+
+
+def is_legacy_prompt_command(command: object) -> bool:
+    return (
+        isinstance(command, str)
+        and re.search(r"digital-me-recall-hook\.py[\"']?\s+prompt(?:\s|$)", command) is not None
+    )
+
+
+def remove_legacy_capture_hooks(existing: str, agent: str) -> str:
+    if not existing:
+        return existing
+    try:
+        payload = json.loads(existing)
+    except json.JSONDecodeError as exc:
+        raise ValueError("hook_config_invalid_json") from exc
+    hooks = payload.get("hooks") if isinstance(payload, dict) else None
+    if isinstance(payload, dict) and "hooks" not in payload:
+        hooks = payload["hooks"] = {}
+    if not isinstance(hooks, dict):
+        raise ValueError("hook_config_invalid_hooks")
+    for event, entries in hooks.items():
+        if not isinstance(entries, list):
+            raise ValueError(f"hook_config_invalid_event:{event}")
+        retained_entries: list[object] = []
+        for entry in entries:
+            if not isinstance(entry, dict):
+                retained_entries.append(entry)
+                continue
+            entry_hooks = entry.get("hooks")
+            if not isinstance(entry_hooks, list):
+                retained_entries.append(entry)
+                continue
+            retained_hooks = [
+                hook for hook in entry_hooks
+                if not (
+                    isinstance(hook, dict)
+                    and (
+                        is_legacy_capture_command(hook.get("command"), agent)
+                        or is_legacy_prompt_command(hook.get("command"))
+                    )
+                )
+            ]
+            if not retained_hooks:
+                continue
+            if len(retained_hooks) != len(entry_hooks):
+                entry = {**entry, "hooks": retained_hooks}
+            retained_entries.append(entry)
+        hooks[event] = retained_entries
+    return json_text(payload)
 
 
 def merge_hooks(existing: str, additions: dict[str, list[dict[str, object]]]) -> str:
@@ -428,6 +402,15 @@ def hooks_current(existing: str, additions: dict[str, list[dict[str, object]]]) 
     hooks = payload.get("hooks") if isinstance(payload, dict) else None
     if not isinstance(hooks, dict):
         return False
+    for entries in hooks.values():
+        if not isinstance(entries, list):
+            return False
+        for entry in entries:
+            for hook in (entry.get("hooks", []) if isinstance(entry, dict) else []):
+                if isinstance(hook, dict) and "digital-me-session-memory.py" in str(hook.get("command", "")):
+                    return False
+                if isinstance(hook, dict) and is_legacy_prompt_command(hook.get("command")):
+                    return False
     for event, entries in additions.items():
         commands = {
             hook.get("command")
@@ -507,24 +490,16 @@ def adapter_state(agents: tuple[str, ...], root: Path) -> dict[str, object]:
             }
             files[str(CODEX_HOOKS_PATH)] = {
                 "required_commands": [
-                    hook_command(root, "codex", event)
-                    for event in ("session-start", "stop", "pre-compact")
-                ]
-                + [
                     receipt_hook_command(root, event)
-                    for event in ("prompt", "stop", "end")
+                    for event in ("stop", "end")
                 ],
                 "scope": "json_merge",
             }
         if agent == "claude":
             files[str(CLAUDE_SETTINGS_PATH)] = {
                 "required_commands": [
-                    hook_command(root, "claude", event)
-                    for event in ("session-start", "stop", "pre-compact", "session-end")
-                ]
-                + [
                     receipt_hook_command(root, event)
-                    for event in ("prompt", "stop", "end")
+                    for event in ("stop", "end")
                 ],
                 "scope": "json_merge",
             }
@@ -685,7 +660,7 @@ def check_installation(project: Path, root: Path, agents: tuple[str, ...]) -> in
 
 def main() -> int:
     parser = argparse.ArgumentParser(
-        description="Install the cross-agent Digital Me runtime manifest v10.7"
+        description="Install the cross-agent Digital Me runtime manifest v10.9"
     )
     parser.add_argument("project", nargs="?", type=Path, default=Path.cwd())
     parser.add_argument(
@@ -788,7 +763,7 @@ def main() -> int:
         hooks_path = project / CODEX_HOOKS_PATH
         before = read_text(hooks_path)
         try:
-            after = merge_hooks(before, required_hooks(root, "codex"))
+            after = merge_hooks(remove_legacy_capture_hooks(before, "codex"), required_hooks(root, "codex"))
         except ValueError as exc:
             print(f"FAIL {exc} file={hooks_path}")
             return 1
@@ -797,7 +772,7 @@ def main() -> int:
         hooks_path = project / CLAUDE_SETTINGS_PATH
         before = read_text(hooks_path)
         try:
-            after = merge_hooks(before, required_hooks(root, "claude"))
+            after = merge_hooks(remove_legacy_capture_hooks(before, "claude"), required_hooks(root, "claude"))
         except ValueError as exc:
             print(f"FAIL {exc} file={hooks_path}")
             return 1

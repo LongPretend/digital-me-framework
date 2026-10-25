@@ -1,13 +1,10 @@
 #!/usr/bin/env bash
-set -euo pipefail
-SCRIPT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
-PYTHON="${DIGITAL_ME_PYTHON:-python3}"
 _ov05_rc=0
-PYTHONPATH="${SCRIPT_DIR}${PYTHONPATH:+:${PYTHONPATH}}" "$PYTHON" -c 'import sys; from ov_v05_router import dispatch; r=dispatch("status",sys.argv[1:]); sys.exit(42 if r is None else r)' "$@" || _ov05_rc=$?
+/opt/homebrew/bin/python3 -c 'import sys; sys.path.insert(0,"/path/to/Digital Me/scripts"); from ov_v05_router import dispatch; r=dispatch("status",sys.argv[1:]); sys.exit(42 if r is None else r)' "$@" || _ov05_rc=$?
 if [[ "$_ov05_rc" -ne 42 ]]; then exit "$_ov05_rc"; fi
 set -euo pipefail
 
-LABEL="org.digitalme.openviking"
+LABEL="com.example.digitalme.openviking"
 DOMAIN="gui/$(id -u)"
 HEALTH_URL="http://127.0.0.1:1933/health"
 STATE_DIR="${HOME}/Library/Application Support/Digital Me/openviking-sync"

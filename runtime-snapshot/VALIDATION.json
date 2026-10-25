@@ -1,0 +1,276 @@
+{
+  "date": "2026-10-25",
+  "source_activation": "PASS v10.9",
+  "python_syntax": "PASS",
+  "shell_syntax_checks": 5,
+  "snapshot_tests": {
+    "run": 305,
+    "passed": 304,
+    "failed": 1
+  },
+  "starter_unittests": {
+    "run": 13,
+    "passed": 13
+  },
+  "starter_validation_scripts": 5,
+  "known_failure": "Legacy multi-project refresher requires v10.8 inline routing tokens; v10.9 uses compact manifest reference. Original assertion retained.",
+  "checks": [
+    {
+      "command": [
+        "bash",
+        "-n",
+        "digital-me-context-pack.sh"
+      ],
+      "passed": true,
+      "tests": null
+    },
+    {
+      "command": [
+        "bash",
+        "-n",
+        "start-openviking-screen.sh"
+      ],
+      "passed": true,
+      "tests": null
+    },
+    {
+      "command": [
+        "bash",
+        "-n",
+        "start-openviking.sh"
+      ],
+      "passed": true,
+      "tests": null
+    },
+    {
+      "command": [
+        "bash",
+        "-n",
+        "status-openviking-semantic-maintenance.sh"
+      ],
+      "passed": true,
+      "tests": null
+    },
+    {
+      "command": [
+        "bash",
+        "-n",
+        "status-openviking.sh"
+      ],
+      "passed": true,
+      "tests": null
+    },
+    {
+      "command": [
+        "python3",
+        "test_activate_digital_me_project.py"
+      ],
+      "passed": true,
+      "tests": 22
+    },
+    {
+      "command": [
+        "python3",
+        "test_codex_session_catalog_audit.py"
+      ],
+      "passed": true,
+      "tests": 2
+    },
+    {
+      "command": [
+        "python3",
+        "test_digital_me_context_pack_audit.py"
+      ],
+      "passed": true,
+      "tests": 9
+    },
+    {
+      "command": [
+        "python3",
+        "test_digital_me_fact_reader.py"
+      ],
+      "passed": true,
+      "tests": 4
+    },
+    {
+      "command": [
+        "python3",
+        "test_digital_me_recall_audit.py"
+      ],
+      "passed": true,
+      "tests": 6
+    },
+    {
+      "command": [
+        "python3",
+        "test_digital_me_recall_hook.py"
+      ],
+      "passed": true,
+      "tests": 10
+    },
+    {
+      "command": [
+        "python3",
+        "test_digital_me_session_distill.py"
+      ],
+      "passed": true,
+      "tests": 6
+    },
+    {
+      "command": [
+        "python3",
+        "test_digital_me_session_memory.py"
+      ],
+      "passed": true,
+      "tests": 73
+    },
+    {
+      "command": [
+        "python3",
+        "test_openviking_semantic_candidates.py"
+      ],
+      "passed": true,
+      "tests": 30
+    },
+    {
+      "command": [
+        "python3",
+        "test_openviking_semantic_report.py"
+      ],
+      "passed": true,
+      "tests": 6
+    },
+    {
+      "command": [
+        "python3",
+        "test_ov_official_maintenance.py"
+      ],
+      "passed": true,
+      "tests": 17
+    },
+    {
+      "command": [
+        "python3",
+        "test_ov_v05_controller.py"
+      ],
+      "passed": true,
+      "tests": 37
+    },
+    {
+      "command": [
+        "python3",
+        "test_ov_v05_deploy_native.py"
+      ],
+      "passed": true,
+      "tests": 1
+    },
+    {
+      "command": [
+        "python3",
+        "test_ov_v05_native_uri.py"
+      ],
+      "passed": true,
+      "tests": 4
+    },
+    {
+      "command": [
+        "python3",
+        "test_ov_v05_query.py"
+      ],
+      "passed": true,
+      "tests": 7
+    },
+    {
+      "command": [
+        "python3",
+        "test_ov_v05_semantic.py"
+      ],
+      "passed": true,
+      "tests": 14
+    },
+    {
+      "command": [
+        "python3",
+        "test_refresh_digital_me_activated_projects.py"
+      ],
+      "passed": false,
+      "tests": 4
+    },
+    {
+      "command": [
+        "python3",
+        "test_resolve_codex_luna_model.py"
+      ],
+      "passed": true,
+      "tests": 28
+    },
+    {
+      "command": [
+        "python3",
+        "test_sync_digital_me_openviking.py"
+      ],
+      "passed": true,
+      "tests": 25
+    },
+    {
+      "command": [
+        "python3",
+        "-B",
+        "tests/validate_team_schema.py"
+      ],
+      "passed": true,
+      "tests": null
+    },
+    {
+      "command": [
+        "python3",
+        "-B",
+        "tests/check_team_package_safety.py"
+      ],
+      "passed": true,
+      "tests": null
+    },
+    {
+      "command": [
+        "python3",
+        "-B",
+        "tests/check_localization.py"
+      ],
+      "passed": true,
+      "tests": null
+    },
+    {
+      "command": [
+        "python3",
+        "-B",
+        "tests/smoke_test.py"
+      ],
+      "passed": true,
+      "tests": null
+    },
+    {
+      "command": [
+        "python3",
+        "-B",
+        "assets/starter-template/tests/check-package-safety.py"
+      ],
+      "passed": true,
+      "tests": null
+    },
+    {
+      "command": [
+        "python3",
+        "-B",
+        "-m",
+        "unittest",
+        "discover",
+        "-s",
+        "assets/starter-template/tests",
+        "-p",
+        "test_*.py"
+      ],
+      "passed": true,
+      "tests": 13
+    }
+  ]
+}

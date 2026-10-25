@@ -13,12 +13,12 @@ from pathlib import Path
 from typing import Any
 
 
-DEFAULT_ROOT = Path(os.environ.get("DIGITAL_ME_PROJECTS_ROOT", str(Path.home() / "Documents")))
+DEFAULT_ROOT = Path("/Users/operator/Documents")
 INSTALLER = Path(__file__).resolve().with_name("activate-digital-me-project.py")
 BEGIN = b"<!-- BEGIN DIGITAL ME ACTIVATION -->"
 END = b"<!-- END DIGITAL ME ACTIVATION -->"
 VERSION_PATTERN = re.compile(rb"DIGITAL ME ACTIVATION VERSION:\s*([0-9]+(?:\.[0-9]+)?)")
-EXCLUDED_PROJECTS = {Path(item).expanduser() for item in os.environ.get("DIGITAL_ME_EXCLUDED_PROJECTS", "").split(os.pathsep) if item.strip()}
+EXCLUDED_PROJECTS = {Path("/Users/operator/Documents/Example Digital Employee")}
 SKIP_DIRS = {
     ".git",
     ".venv",
@@ -178,7 +178,7 @@ def run_installer(project: Path, flag: str) -> subprocess.CompletedProcess[str]:
 
 def routing_check(payload: bytes) -> tuple[bool, str | None]:
     required = [
-        b"DIGITAL ME ACTIVATION VERSION: 10.7",
+        b"DIGITAL ME ACTIVATION VERSION: 10.8",
         b"GPT-5.6 Sol",
         b"GPT-6 Sol",
         b"GPT-6.1 Sol",

@@ -5,8 +5,8 @@ P=Path(__file__).with_name('digital_me_recall_audit.py'); S=importlib.util.spec_
 class AuditTest(unittest.TestCase):
  def setUp(self): self.t=tempfile.TemporaryDirectory(); M.ROOT=Path(self.t.name); M.DB=M.ROOT/'a.db'
  def tearDown(self): self.t.cleanup()
+ # Credential-shaped samples below are inert synthetic redaction fixtures.
  def test_schema_redaction(self):
-  # Synthetic non-credential samples for redaction tests.
   samples=('Bearer abc','Authorization: Bearer xyz','Auth: topsecret','token=tok','api_key=key','{"authorization":"Bearer json-secret"}','-----BEGIN RSA PRIVATE KEY-----\nprivate\n-----END RSA PRIVATE KEY-----')
   for sample in samples:
    redacted=M.redact(sample); self.assertNotIn('abc',redacted); self.assertNotIn('xyz',redacted); self.assertNotIn('topsecret',redacted); self.assertNotIn('json-secret',redacted); self.assertNotIn('private',redacted)
@@ -52,7 +52,7 @@ class AuditTest(unittest.TestCase):
    create table candidates(id integer primary key,event_id text,scope text,ordinal integer,selected integer,selected_rank integer,uri text,score real,layer text,tags text,abstract text);
    create table distillations(receipt_id text primary key,thread_id text,turn_id text,project text,topic text,target_file text,outcome text,proposal_path text,evidence text,created_at real);
    create table proposals(dedup_key text primary key,project text,topic text,target_file text,stage text,path text,first_seen real,last_seen real,session_count integer,source_count integer,source_sessions text,evidence text);''')
-  full='/example/Digital Me'
+  full='/path/to/Digital Me'
   cx.execute('insert into turns values(?,?,?,?,?,?,?,?,?,?)',('turn','hook-thread-v3','turn','task','question',0,time.time(),'hook','closed',time.time()))
   cx.execute('insert into recalls values(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)',('event','recall-audit-e2e-v3','turn',full,'task','question','workspace','v3','real',None,'injected',1,0,None,time.time()))
   cx.commit(); cx.close()
@@ -66,7 +66,7 @@ class AuditTest(unittest.TestCase):
   self.assertTrue((root/'recall-audit.sqlite3.pre-v4.bak').is_file())
   cx=M.connect()
   try:
-   cx.execute('update recalls set query=?,conversation_label=?,display_title=? where event_id="event"',('old','/example/Digital Me · old','/example/Digital Me · old')); cx.commit()
+   cx.execute('update recalls set query=?,conversation_label=?,display_title=? where event_id="event"',('old','/path/to/Digital Me · old','/path/to/Digital Me · old')); cx.commit()
   finally: cx.close()
   cx=M.connect()
   try:

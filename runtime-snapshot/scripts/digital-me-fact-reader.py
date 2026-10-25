@@ -9,11 +9,11 @@ from __future__ import annotations
 import argparse, hashlib, importlib.util, json, os, subprocess, tempfile, sys, time
 from pathlib import Path
 
-ROOT = Path(os.environ.get("DIGITAL_ME_ROOT", str(Path(__file__).resolve().parents[1])))
-STATE_DIR = Path(os.environ.get("DIGITAL_ME_OV_STATE_DIR", str(Path.home() / ".local/state/digital-me/openviking-sync")))
+ROOT = Path(os.environ.get("DIGITAL_ME_ROOT", str(Path.home() / "digital-me")))
+STATE_DIR = Path(os.environ.get("DIGITAL_ME_OV_STATE_DIR", "/Users/operator/Library/Application Support/Digital Me/openviking-sync"))
 STATE_PATH = Path(os.environ.get("DIGITAL_ME_OV_STATE_PATH", str(STATE_DIR / "state-v3.json")))
 READ_CACHE = STATE_DIR / "fact-read-cache.json"
-OV_BIN = Path(os.environ.get("DIGITAL_ME_OV_BIN", str(Path.home() / ".local/share/digital-me/openviking/venv/bin/ov")))
+OV_BIN = Path("/Users/operator/Library/Application Support/Digital Me/openviking/venv/bin/ov")
 LOCAL_CONFIG = Path(os.environ.get("OPENVIKING_LOCAL_CLI_CONFIG_FILE", str(Path.home() / ".openviking/ovcli.conf.local")))
 
 spec = importlib.util.spec_from_file_location("sync_digital_me_openviking", ROOT / "scripts/sync-digital-me-openviking.py")

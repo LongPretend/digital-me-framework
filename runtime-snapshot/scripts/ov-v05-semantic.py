@@ -10,7 +10,7 @@ import time
 import urllib.parse
 from pathlib import Path
 
-APP=Path(os.environ.get("DIGITAL_ME_OV_APP_DIR", str(Path.home()/".local/share/digital-me")))/"openviking-v05"
+APP=Path.home()/'Library/Application Support/Digital Me/openviking-v05'
 STATE=APP/'materials-semantic-state.json'
 ACTIVE={'submit_pending','accepted','pending','running','cancelling'}
 TERMINAL={'completed','failed','cancelled'}
@@ -82,11 +82,14 @@ def run_one(assets,*,url,max_seconds=600,power_reader=None,ov=None,persist=True,
             if not files or len(files)>4 or sum(e.get('size',0) for e in files)>32768 or any(e.get('isDir') or e.get('uri') not in allowed for e in files):continue
             siblings={e['uri']:hashlib.sha256(_read(ov,e['uri']).encode()).hexdigest() for e in files}
             if any(allowed[uri].sha256!=sha for uri,sha in siblings.items()):continue
+            tagsets=[{f'{k}={v}' for k,v in getattr(allowed[e['uri']],'tags',{}).items()} for e in files]
+            common_tags=sorted(set.intersection(*tagsets)) if tagsets else []
             selected={'uri':asset.uri,'reindex_uri':asset.uri.rsplit('/',1)[0],'sha256':asset.sha256,'status':'submit_pending',
                       'attempts':old.get('attempts',0)+1 if old.get('sha256')==asset.sha256 else 1,
                       'submitted_epoch':time.time(),'deadline_epoch':time.time()+min(600,max_seconds),
                       'content_sha256':content_sha256,
                       'sibling_hashes':siblings,
+                      'tags':common_tags,
                       'source_path':str(asset.source) if hasattr(asset,'source') else None,
                       'history':old.get('history',[])+([{k:old.get(k) for k in ['task_id','status','error','submitted_epoch','finished_epoch']}]
                                 if old.get('task_id') else [])}
@@ -98,7 +101,9 @@ def run_one(assets,*,url,max_seconds=600,power_reader=None,ov=None,persist=True,
             # Stock 0.5 RFV file maintenance refreshes the L2 vector only.
             # Initial L0/L1 requires file summaries, so recurse only into a
             # verified leaf with <=4 managed files and <=32KiB of source.
-            response=ov.request('POST','/api/v1/content/reindex',{'uri':selected['reindex_uri'],'mode':'semantic_and_vectors','force':True,'wait':False,'recursive':True})
+            payload={'uri':selected['reindex_uri'],'mode':'semantic_and_vectors','force':True,'wait':False,'recursive':True}
+            if selected.get('tags'):payload.update(tags=selected['tags'],tag_mode='replace')
+            response=ov.request('POST','/api/v1/content/reindex',payload)
             if response.get('status')!='accepted' or not response.get('task_id'):raise RuntimeError('native_semantic_not_accepted')
             selected.update(task_id=response['task_id'],status='accepted')
             if persist:save(state)

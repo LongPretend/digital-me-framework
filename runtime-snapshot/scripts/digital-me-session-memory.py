@@ -345,11 +345,34 @@ def parse_workbuddy(obj: dict[str, Any]) -> list[dict[str, Any]]:
     return [{"role": role, "content": text, "created_at": created_at}]
 
 
+def parse_opencode(obj: dict[str, Any]) -> list[dict[str, Any]]:
+    # OpenCode 没有 JSONL transcript，由 opencode adapter plugin 把 session context
+    # 归一化成 {"type","role","text","timestamp"} 逐行追加，这里只做同样的清洗。
+    if obj.get("type") != "message":
+        return []
+    role = obj.get("role")
+    if role not in {"user", "assistant"}:
+        return []
+    raw = obj.get("text")
+    if not isinstance(raw, str):
+        return []
+    text, reason = sanitize_text(raw)
+    if not text:
+        return [{"dropped": reason}]
+    created_at = obj.get("timestamp")
+    if isinstance(created_at, (int, float)):
+        created_at = datetime.fromtimestamp(
+            created_at / 1000, tz=timezone.utc
+        ).isoformat()
+    return [{"role": role, "content": text, "created_at": created_at}]
+
+
 PARSERS = {
     "codex": parse_codex,
     "claude": parse_claude,
     "claude_code": parse_claude,
     "workbuddy": parse_workbuddy,
+    "opencode": parse_opencode,
 }
 
 
@@ -1246,7 +1269,7 @@ def match_project(cwd_path: Path, projects: list[Path]) -> Path | None:
 
 
 def _queue_snapshot() -> dict[str, dict[str, int]]:
-    ov = Path(os.environ.get("DIGITAL_ME_OV_BIN", str(Path.home() / ".local/share/digital-me/openviking/venv/bin/ov")))
+    ov = Path.home() / "Library/Application Support/Digital Me/openviking/venv/bin/ov"
     result = subprocess.run(
         [str(ov), "status", "-o", "json"], text=True, capture_output=True, timeout=30
     )
@@ -3748,7 +3771,9 @@ def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(description=__doc__)
     sub = parser.add_subparsers(dest="command", required=True)
     hook = sub.add_parser("hook")
-    hook.add_argument("--agent", choices=("codex", "claude", "workbuddy"), required=True)
+    hook.add_argument(
+        "--agent", choices=("codex", "claude", "workbuddy", "opencode"), required=True
+    )
     hook.add_argument(
         "--event",
         choices=("session-start", "stop", "pre-compact", "session-end"),
@@ -3832,7 +3857,7 @@ def main() -> int:
 
 
 if __name__ == "__main__":
-    sys.path.insert(0, str(Path(__file__).resolve().parent))
+    sys.path.insert(0, "/path/to/Digital Me/scripts")
     from ov_v05_router import dispatch as _ov05_dispatch
     _ov05_code = _ov05_dispatch('session', sys.argv[1:])
     if _ov05_code is not None:

@@ -94,7 +94,7 @@ class FakeOV:
         return {"status": "accepted", "task_id": f"task-{self.commit_calls}", "archive_uri": f"viking://user/default/sessions/{session_id}/history/archive_001"}
 
     def get_task(self, task_id):
-        return {"task_id": task_id, "task_type": "session_commit", "status": self.task_status, "result": {"archive_uri": "viking://user/default/sessions/dm05/history/archive_001"}}
+        return {"task_id": task_id, "task_type": "session_commit", "status": self.task_status, "error": getattr(self, "task_error", None), "result": {"archive_uri": "viking://user/default/sessions/dm05/history/archive_001"}}
 
     def list_session_tasks(self, session_id):
         return []
@@ -379,6 +379,135 @@ class CommitTests(Fixture):
         self.assertEqual(result["commit"]["task"]["status"], "completed")
         self.assertEqual(controller._summarize_status(self.instance.db)["retained_task_failures"][0]["status"], "failed")
         self.assertIsNotNone(self.instance.db.spool_rows(row["session_key"], "retained_failed")[0]["content"])
+
+    def test_stuck_unresolved_session_is_retained_after_release_window(self):
+        self.stage_one_message()
+        self.fake.task_status = "failed"
+        self.instance.once()
+        row = self.session_row()
+        old = time.time() - controller.STUCK_RELEASE_SECONDS - 10
+        self.instance.db.conn.execute(
+            "UPDATE source_sessions SET commit_state='unresolved',last_error_code='retry_spool_size_ambiguous',updated_epoch=? WHERE session_key=?",
+            (old, row["session_key"]))
+        self.instance.db.conn.commit()
+        self.assertEqual(controller._release_stuck_sessions(self.instance.db), 1)
+        released = self.session_row()
+        self.assertEqual(released["commit_state"], "idle")
+        self.assertEqual(released["last_error_code"], "stuck_released:retry_spool_size_ambiguous")
+        retained = self.instance.db.spool_rows(row["session_key"], "retained_failed")
+        self.assertEqual(len(retained), 1)
+        self.assertIsNotNone(retained[0]["content"])
+        self.assertEqual(self.instance.db.spool_rows(row["session_key"], "archive_pending"), [])
+
+    def test_recent_stuck_session_is_left_for_reconciliation(self):
+        self.stage_one_message()
+        self.fake.task_status = "failed"
+        self.instance.once()
+        row = self.session_row()
+        self.instance.db.conn.execute(
+            "UPDATE source_sessions SET commit_state='retry_preparing',updated_epoch=? WHERE session_key=?",
+            (time.time() - 60, row["session_key"]))
+        self.instance.db.conn.commit()
+        self.assertEqual(controller._release_stuck_sessions(self.instance.db), 0)
+        self.assertEqual(self.session_row()["commit_state"], "retry_preparing")
+
+    def test_remote_vlm_gate_ignores_battery_but_not_thermal(self):
+        config = {**self.config, "vlm_remote": True}
+        on_battery = controller.PowerStatus(True, False, 40, False, 0, True, ("not_ac",))
+        self.assertEqual(controller.commit_gate(config, on_battery), (True, []))
+        hot = controller.PowerStatus(True, True, 100, True, 0, False, ())
+        self.assertEqual(controller.commit_gate(config, hot)[0], False)
+        self.assertFalse(controller.commit_gate(self.config, on_battery)[0])
+
+    def test_quota_gate_daily_limit_and_probe_backoff(self):
+        config = {**self.config, "vlm_remote": True, "daily_commit_limit": 2}
+        db = self.instance.db
+        self.assertIsNone(controller.quota_gate(db, config, probe=lambda c: None))
+        controller.count_commit(db); controller.count_commit(db)
+        self.assertEqual(controller.quota_gate(db, config, probe=lambda c: None), "daily_commit_limit")
+        db.set_meta("commit_day", "2000-01-01")
+        self.assertEqual(controller.quota_gate(db, config, probe=lambda c: "http_429:quota"), "vlm_quota_probe_failed")
+        self.assertEqual(controller.quota_gate(db, config, probe=lambda c: None), "vlm_quota_backoff")
+        self.assertIsNone(controller.quota_gate(db, self.config, probe=lambda c: "http_429"))
+
+    def test_quota_failure_refunds_attempt_and_pauses_remote_commits(self):
+        self.stage_one_message()
+        self.fake.task_status = "failed"
+        self.fake.task_error = "litellm.RateLimitError: 429 monthly quota exceeded"
+        self.instance.once()
+        row = self.session_row()
+        self.assertEqual(row["commit_state"], "failed")
+        self.assertEqual(int(row["commit_attempts"]), 0)
+        self.assertGreater(float(self.instance.db.meta("vlm_blocked_until")), time.time())
+        controller._release_terminal_batches(self.instance.db)
+        self.assertEqual(len(self.instance.db.spool_rows(row["session_key"], "archive_pending")), 1)
+
+    def test_non_quota_failure_still_counts_attempt(self):
+        self.stage_one_message()
+        self.fake.task_status = "failed"
+        self.fake.task_error = "Final response could not be parsed (failure_kind=parse_error)"
+        self.instance.once()
+        self.assertEqual(int(self.session_row()["commit_attempts"]), 1)
+        self.assertIsNone(self.instance.db.meta("vlm_blocked_until"))
+
+    def _retain_one_failed_batch(self):
+        self.stage_one_message()
+        self.fake.task_status = "failed"
+        self.instance.once()
+        row = self.session_row()
+        self.instance.db.conn.execute("UPDATE source_sessions SET commit_attempts=? WHERE session_key=?",
+                                      (controller.MAX_AUTOMATIC_ATTEMPTS, row["session_key"]))
+        self.instance.db.conn.commit()
+        controller._release_terminal_batches(self.instance.db)
+        self.assertEqual(len(self.instance.db.spool_rows(row["session_key"], "retained_failed")), 1)
+        self.instance.config.update(vlm_remote=True, replay_retained=True)
+        self.instance.db.set_meta("last_commit_submitted_epoch", "0")
+        return row
+
+    def test_replay_completes_retained_batch_in_new_session(self):
+        row = self._retain_one_failed_batch()
+        self.fake.task_status = "completed"
+        result = self.instance.once()
+        self.assertEqual(result["commit"]["status"], "completed")
+        self.assertEqual(self.instance.db.spool_rows(row["session_key"], "retained_failed"), [])
+        done = self.instance.db.spool_rows(row["session_key"], "completed")
+        self.assertTrue(done and done[-1]["content"] is None)
+        batch = self.instance.db.conn.execute("SELECT * FROM replay_batches").fetchone()
+        self.assertEqual(batch["status"], "completed")
+        self.assertTrue(batch["ov_session_id"].endswith(f"-replay{batch['id']}"))
+        self.assertEqual(self.session_row()["ov_session_id"], row["ov_session_id"])
+
+    def test_replay_non_quota_failure_is_terminal(self):
+        row = self._retain_one_failed_batch()
+        self.fake.task_status = "failed"
+        self.fake.task_error = "parse_error"
+        self.instance.once()
+        self.assertEqual(len(self.instance.db.spool_rows(row["session_key"], "replay_failed")), 1)
+        self.instance.db.set_meta("last_commit_submitted_epoch", "0")
+        self.assertEqual(self.instance.once()["commit"]["status"], "idle")
+
+    def test_replay_quota_failure_requeues_and_pauses(self):
+        row = self._retain_one_failed_batch()
+        self.fake.task_status = "failed"
+        self.fake.task_error = "429 quota exceeded"
+        self.instance.once()
+        self.assertEqual(len(self.instance.db.spool_rows(row["session_key"], "retained_failed")), 1)
+        self.assertGreater(float(self.instance.db.meta("vlm_blocked_until")), time.time())
+
+    def test_new_messages_take_priority_over_replay(self):
+        row = self._retain_one_failed_batch()
+        self.append_codex(self.codex_message("user", "A fresh preference that should be committed first."))
+        self.fake.task_status = "completed"
+        self.instance.once()
+        self.assertIsNone(self.instance.db.conn.execute("SELECT * FROM replay_batches").fetchone())
+        self.assertEqual(len(self.instance.db.spool_rows(row["session_key"], "retained_failed")), 1)
+
+    def test_assistant_only_backlog_is_skipped_not_replayed(self):
+        row = self._retain_one_failed_batch()
+        self.instance.db.conn.execute("UPDATE sanitized_spool SET role='assistant' WHERE delivery_state='retained_failed'")
+        self.instance.db.conn.commit()
+        self.assertEqual(self.instance.once()["commit"]["status"], "idle")
+        self.assertEqual(len(self.instance.db.spool_rows(row["session_key"], "replay_skipped")), 1)
 
     def test_retryable_user_failure_remains_available_for_retry(self):
         self.stage_one_message()
