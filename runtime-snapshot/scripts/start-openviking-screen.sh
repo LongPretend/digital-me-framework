@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-LABEL="org.digitalme.openviking"
+LABEL="com.example.digitalme.openviking"
 DOMAIN="gui/$(id -u)"
 PLIST_FILE="${HOME}/Library/LaunchAgents/${LABEL}.plist"
 

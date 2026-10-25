@@ -2,7 +2,6 @@
 """Read-only, artifact-based display; queue counters are never summary counts."""
 import argparse
 import json
-import os
 import sys
 from pathlib import Path
 
@@ -65,8 +64,8 @@ def current_report(ledger, runs):
 def main():
     p = argparse.ArgumentParser()
     p.add_argument('--batch', action='store_true')
-    p.add_argument('--ledger', type=Path, default=Path(os.environ.get("DIGITAL_ME_OV_CANDIDATE_LEDGER", str(Path.home() / ".local/state/digital-me/openviking-sync/semantic-refresh-candidates.json"))))
-    p.add_argument('--runs', type=Path, default=Path(os.environ.get("DIGITAL_ME_RUNS_DIR", str(Path(__file__).resolve().parents[1] / "runs"))))
+    p.add_argument('--ledger', type=Path, default=Path.home() / 'Library/Application Support/Digital Me/openviking-sync/semantic-refresh-candidates.json')
+    p.add_argument('--runs', type=Path, default=Path('/path/to/Digital Me/runs'))
     args = p.parse_args()
     print(batch_lines(json.load(sys.stdin)) if args.batch else current_report(args.ledger, args.runs))
 

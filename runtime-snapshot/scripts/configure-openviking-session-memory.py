@@ -14,15 +14,17 @@ import urllib.request
 from pathlib import Path
 
 
-RUNTIME = Path(os.environ.get("DIGITAL_ME_OV_RUNTIME_DIR", str(Path.home() / ".local/share/digital-me/openviking")))
+RUNTIME = Path(
+    "/Users/operator/Library/Application Support/Digital Me/openviking"
+)
 CONFIG = RUNTIME / "config/ov.conf"
 COMPRESSOR_CANDIDATES = (
     RUNTIME / "venv/lib/python3.12/site-packages/openviking/session/compressor_v3.py",
     RUNTIME / "venv/lib/python3.12/site-packages/openviking/session/compressor_v2.py",
 )
-OLLAMA_BIN = os.environ.get("DIGITAL_ME_OLLAMA_BIN") or shutil.which("ollama") or "ollama"
+OLLAMA_BIN = os.environ.get("DIGITAL_ME_OLLAMA_BIN") or shutil.which("ollama") or "/opt/homebrew/bin/ollama"
 MODEL = "ollama/qwen3.5:4b"
-QUERY_PLANNER = os.environ.get("DIGITAL_ME_OV_QUERY_PLANNER", "ollama/example-intent-model")
+QUERY_PLANNER = "ollama/guoxuter/ov_intent_analysis_sft:v7_q8"
 OLD_BLOCK = """        return ExtractLoop(
             vlm=vlm,
             viking_fs=viking_fs,
@@ -134,7 +136,7 @@ def apply() -> None:
             "launchctl",
             "kickstart",
             "-k",
-            f"gui/{os.getuid()}/org.digitalme.openviking",
+            f"gui/{os.getuid()}/com.example.digitalme.openviking",
         ],
         check=True,
     )
@@ -156,7 +158,7 @@ def main() -> int:
 
 
 if __name__ == "__main__":
-    sys.path.insert(0, str(Path(__file__).resolve().parent))
+    sys.path.insert(0, "/path/to/Digital Me/scripts")
     from ov_v05_router import dispatch as _ov05_dispatch
     _ov05_code = _ov05_dispatch('check', sys.argv[1:])
     if _ov05_code is not None:

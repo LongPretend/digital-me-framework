@@ -28,12 +28,12 @@ from typing import Any, Iterable
 from zoneinfo import ZoneInfo
 
 
-ROOT = Path(os.environ.get("DIGITAL_ME_ROOT", str(Path(__file__).resolve().parents[1])))
-POLICY_PATH = Path(os.environ.get("DIGITAL_ME_OV_SEMANTIC_POLICY", str(ROOT / "examples/semantic-refresh-policy.example.json")))
+ROOT = Path(os.environ.get("DIGITAL_ME_ROOT", str(Path.home() / "digital-me")))
+POLICY_PATH = ROOT / "openviking/semantic-refresh-policy.json"
 SYNC_SCRIPT = ROOT / "scripts/sync-digital-me-openviking.py"
 OV_BIN = Path(os.environ.get(
     "DIGITAL_ME_OV_BIN",
-    str(Path.home() / ".local/share/digital-me/openviking/venv/bin/ov"),
+    "/Users/operator/Library/Application Support/Digital Me/openviking/venv/bin/ov",
 ))
 # Keep the local subprocess guard just above the official CLI wait timeout so
 # the coordinator can use its full bounded wait window without being killed by
@@ -46,7 +46,7 @@ POST_WRITE_DRAIN_TIMEOUT_SECONDS = 600
 POST_WRITE_DRAIN_POLL_SECONDS = 2.0
 STATE_DIR = Path(os.environ.get(
     "DIGITAL_ME_OV_STATE_DIR",
-    str(Path.home() / ".local/state/digital-me/openviking-sync"),
+    "/Users/operator/Library/Application Support/Digital Me/openviking-sync",
 ))
 STATE_PATH = Path(os.environ.get("DIGITAL_ME_OV_STATE_PATH", str(STATE_DIR / "state-v3.json")))
 LEDGER_PATH = Path(os.environ.get(

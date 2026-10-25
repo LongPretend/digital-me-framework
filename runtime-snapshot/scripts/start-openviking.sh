@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-LABEL="org.digitalme.openviking"
+LABEL="com.example.digitalme.openviking"
 DOMAIN="gui/$(id -u)"
 
 if curl -fsS --max-time 3 "http://127.0.0.1:1933/health" >/dev/null 2>&1; then

@@ -4,18 +4,21 @@ from __future__ import annotations
 import argparse,collections,hashlib,importlib.util,json,os,sys,time,urllib.request,urllib.parse,urllib.error
 from pathlib import Path
 
-ROOT=Path(os.environ.get("DIGITAL_ME_ROOT", str(Path(__file__).resolve().parents[1])))
-APP=Path(os.environ.get("DIGITAL_ME_OV_APP_DIR", str(Path.home()/".local/share/digital-me")))
+ROOT=Path(os.environ.get('DIGITAL_ME_ROOT','/path/to/Digital Me'))
+APP=Path.home()/'Library/Application Support/Digital Me'
 NEW=APP/'openviking-v05'
-BACKUP=Path(os.environ.get("DIGITAL_ME_OV_BACKUP_DIR", str(Path.home()/".local/state/digital-me/openviking-backups/latest")))
+BACKUP=APP/'openviking-rollbacks/2026-10-10-before-v05'
 STATE=NEW/'materials-state.json'
-LEGACY_SOURCE=Path(os.environ.get("DIGITAL_ME_OV_SYNC_SOURCE", str(BACKUP/"workspace-files/scripts/sync-digital-me-openviking.py")))
+LEGACY_SOURCE=BACKUP/'workspace-files/scripts/sync-digital-me-openviking.py'
 def legacy():
  spec=importlib.util.spec_from_file_location('ov05_asset_policy',LEGACY_SOURCE)
  m=importlib.util.module_from_spec(spec);sys.modules[spec.name]=m;spec.loader.exec_module(m)
  return m
 def api(url,path,body=None):
  headers={'Content-Type':'application/json','X-OpenViking-Account':'default','X-OpenViking-User':'default'}
+ if url.rstrip('/')=='http://127.0.0.1:1933':
+  key=json.loads((NEW/'config/ov.conf').read_text()).get('server',{}).get('root_api_key')
+  if key:headers['Authorization']='Bearer '+key
  req=urllib.request.Request(url+path,data=json.dumps(body,ensure_ascii=False).encode() if body is not None else None,headers=headers)
  try:
   with urllib.request.urlopen(req,timeout=90) as r:d=json.load(r)
@@ -37,15 +40,24 @@ def ensure_parent(url,uri):
   current+='/'+part
   try:api(url,'/api/v1/fs/stat?uri='+urllib.parse.quote(current,safe=''))
   except FileNotFoundError:api(url,'/api/v1/fs/mkdir',{'uri':current})
-def write(url,uri,text):
+def readback_body(uri,raw):
+ # OV 0.5 stores .abstract.md/.overview.md as OKF with protected `directory:`
+ # frontmatter; compare only the body, as OV's body_for_preview does.
+ if not isinstance(raw,str) or not uri.endswith(('/.abstract.md','/.overview.md')) or not raw.startswith('---\n'):return raw
+ end=raw.find('\n---\n',4)
+ return raw if end<0 else raw[end+5:].lstrip('\n')
+def write(url,uri,text,tags=None):
  try:api(url,'/api/v1/content/read?uri='+urllib.parse.quote(uri,safe='')+'&raw=true');mode='replace'
  except FileNotFoundError:ensure_parent(url,uri);mode='create'
- result=api(url,'/api/v1/content/write',{'uri':uri,'content':text,'mode':mode,'processing_mode':'vectors_only','wait':True,'timeout':60})
+ payload={'uri':uri,'content':text,'mode':mode,'processing_mode':'vectors_only','wait':True,'timeout':60}
+ if tags is not None:payload.update(tags=tags,tag_mode='replace')
+ result=api(url,'/api/v1/content/write',payload)
  records=result.get('failed_records',[]) if isinstance(result,dict) else []
  if records:raise RuntimeError('native_write_failed_records')
  for attempt in range(3):
   read=api(url,'/api/v1/content/read?uri='+urllib.parse.quote(uri,safe='')+'&raw=true')
-  if isinstance(read,str) and read==text:break
+  body=readback_body(uri,read)
+  if isinstance(body,str) and (body==text or (body!=read and body.strip()==text.strip())):break
   if attempt==2:raise RuntimeError('content_readback_mismatch')
   time.sleep(1)
  return result
@@ -90,7 +102,7 @@ def main():
    content=a.source.read_bytes().decode('utf-8')
    if hashlib.sha256(content.encode()).hexdigest()!=a.sha256:
     counts['source_changed']+=1;continue
-   write(args.url,a.uri,content)
+   write(args.url,a.uri,content,[f'{k}={v}' for k,v in a.tags.items()])
    # Lightweight deterministic routing metadata, no model-generated summary.
    parent=a.uri.rsplit('/',1)[0]
    if not sem:write(args.url,parent+'/.abstract.md',m.abstract_text(a))

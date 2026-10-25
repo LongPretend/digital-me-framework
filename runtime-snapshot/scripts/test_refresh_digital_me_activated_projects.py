@@ -4,13 +4,12 @@ from __future__ import annotations
 
 import importlib.util
 import json
-import shutil
 import subprocess
 import sys
+from unittest.mock import patch
 import tempfile
 import unittest
 from pathlib import Path
-from unittest.mock import patch
 
 
 PATH = Path(__file__).with_name("refresh-digital-me-activated-projects.py")
@@ -21,31 +20,17 @@ SPEC.loader.exec_module(MODULE)
 
 
 class RefreshActivatedProjectsTest(unittest.TestCase):
-    def make_runtime_root(self, root: Path) -> None:
-        required = (
-            "AGENTS.md",
-            "context/distilled/runtime-brief.md",
-            "context/distilled/bootstrap-context.md",
-            "context/distilled/communication-brief.md",
-            "context/index.md",
-            "skills/index.md",
-            "private/persona/runtime-core.md",
-            "scripts/digital-me-context-pack.sh",
-            "scripts/digital-me-recall-hook.py",
-            "scripts/digital-me-session-distill.py",
-            "scripts/digital-me-session-memory.py",
-            "scripts/configure-openviking-session-memory.py",
-            "scripts/resolve-codex-luna-model.py",
-        )
-        for relative in required:
-            destination = root / relative
-            destination.parent.mkdir(parents=True, exist_ok=True)
-            if relative.startswith("scripts/"):
-                shutil.copyfile(PATH.parent / Path(relative).name, destination)
-            elif relative == "context/distilled/runtime-brief.md":
-                destination.write_text("版本：v1.2\n", encoding="utf-8")
+    @staticmethod
+    def make_runtime_root(root):
+        spec = importlib.util.spec_from_file_location("activation_fixture", PATH.with_name("activate-digital-me-project.py"))
+        activation = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(activation)
+        for missing in activation.validate_runtime_root(root):
+            missing.parent.mkdir(parents=True, exist_ok=True)
+            if missing.parent.name == "scripts":
+                missing.write_bytes((PATH.parent / missing.name).read_bytes())
             else:
-                destination.write_text("Synthetic runtime fixture.\n", encoding="utf-8")
+                missing.write_text("Synthetic runtime fixture.\n")
 
     def test_allowlist_is_explicit_and_deduplicated(self):
         with tempfile.TemporaryDirectory() as temporary:
@@ -128,17 +113,16 @@ class RefreshActivatedProjectsTest(unittest.TestCase):
             self.assertEqual(before, MODULE.hook_unmanaged_digest(path))
 
     def test_routing_check_requires_nonblocking_receipt_fallback(self):
-        with tempfile.TemporaryDirectory(prefix="runtime-fixture-") as runtime_temporary, tempfile.TemporaryDirectory() as temporary:
-            runtime_root = Path(runtime_temporary)
+        with tempfile.TemporaryDirectory(dir="/private/tmp", prefix="de-") as rt, tempfile.TemporaryDirectory() as temporary:
+            runtime_root = Path(rt)
             self.make_runtime_root(runtime_root)
             project = Path(temporary) / "project"
             project.mkdir()
-            def run_with_root(target: Path, flag: str) -> subprocess.CompletedProcess[str]:
+            def run_with_root(target, flag):
                 command = [sys.executable, str(MODULE.INSTALLER), str(target), "--root", str(runtime_root)]
                 if flag:
                     command.append(flag)
                 return subprocess.run(command, text=True, capture_output=True, check=False)
-
             with patch.object(MODULE, "run_installer", side_effect=run_with_root):
                 installed = MODULE.run_installer(project, "")
             self.assertEqual(installed.returncode, 0, installed.stderr + installed.stdout)

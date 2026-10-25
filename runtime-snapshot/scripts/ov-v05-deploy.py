@@ -5,19 +5,19 @@ import argparse, hashlib, json, os, plistlib, shutil, subprocess, sys, time, url
 from pathlib import Path
 from datetime import datetime, timezone
 
-ROOT = Path(os.environ.get("DIGITAL_ME_ROOT", str(Path(__file__).resolve().parents[1])))
-APP = Path(os.environ.get("DIGITAL_ME_OV_APP_DIR", str(Path.home() / ".local/share/digital-me")))
+ROOT = Path(os.environ.get("DIGITAL_ME_ROOT", str(Path.home() / "digital-me")))
+APP = Path.home() / 'Library/Application Support/Digital Me'
 OLD = APP / 'openviking'
 NEW = APP / 'openviking-v05'
 CONTROL = APP / 'openviking-control'
 MARKER = ROOT / '.digital-me/ov-runtime-mode.json'
-RUN = Path(os.environ.get("DIGITAL_ME_OV_RUN_DIR", str(ROOT / "runs/openviking-v05-upgrade")))
-BACKUP = Path(os.environ.get("DIGITAL_ME_OV_BACKUP_DIR", str(Path.home() / ".local/state/digital-me/openviking-backups/latest")))
+RUN = ROOT / 'runs/2026-10-10-openviking-v05-upgrade'
+BACKUP = APP / 'openviking-rollbacks/2026-10-10-before-v05'
 PLISTS = Path.home() / 'Library/LaunchAgents'
-LABEL = 'org.digitalme.openviking'
-NIGHTS = [f'org.digitalme.openviking-semantic-maintenance-{x}' for x in ['weeknight','sat','sun']]
-CONTROLLER = 'org.digitalme.openviking-v05-controller'
-CONTROL_PYTHON = os.environ.get("DIGITAL_ME_PYTHON", sys.executable)
+LABEL = 'com.example.digitalme.openviking'
+NIGHTS = [f'com.example.digitalme.openviking-semantic-maintenance-{x}' for x in ['weeknight','sat','sun']]
+CONTROLLER = 'com.example.digitalme.openviking-v05-controller'
+CONTROL_PYTHON = '/opt/homebrew/bin/python3'
 OWNED = ['scripts/digital-me-session-memory.py','scripts/sync-digital-me-openviking.py',
          'scripts/status-openviking.sh','scripts/status-openviking-semantic-maintenance.sh',
          'scripts/configure-openviking-session-memory.py','scripts/digital-me-context-pack.py']
@@ -114,7 +114,7 @@ def prepare():
 
 def install():
     assert (BACKUP/'manifest.json').exists(),'backup required'
-    python=os.environ.get("DIGITAL_ME_PYTHON", sys.executable)
+    python='/opt/homebrew/bin/python3.12'
     if not (NEW/'venv/bin/python').exists():run([python,'-m','venv',str(NEW/'venv')])
     # stdout contains package names only, never private configuration.
     result=run([str(NEW/'venv/bin/python'),'-m','pip','install','--disable-pip-version-check','--cache-dir','/private/tmp/ov050-verification-20261010/pip-cache','openviking[gateway]==0.5.0'])
@@ -158,7 +158,7 @@ def stage_routes():
         source=(BACKUP/'workspace-files'/rel).read_text()
         needle='if __name__ == "__main__":'
         shim='''if __name__ == "__main__":
-    sys.path.insert(0, str(Path(__file__).resolve().parent))
+    sys.path.insert(0, "/path/to/Digital Me/scripts")
     from ov_v05_router import dispatch as _ov05_dispatch
     _ov05_code = _ov05_dispatch(%r, sys.argv[1:])
     if _ov05_code is not None:
@@ -169,8 +169,7 @@ def stage_routes():
     for rel,kind in [('scripts/status-openviking.sh','status'),('scripts/status-openviking-semantic-maintenance.sh','maintenance')]:
         source=(BACKUP/'workspace-files'/rel).read_text();first,rest=source.split('\n',1)
         shim='''_ov05_rc=0
-SCRIPT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
-PYTHONPATH="${SCRIPT_DIR}${PYTHONPATH:+:${PYTHONPATH}}" "${DIGITAL_ME_PYTHON:-python3}" -c 'import sys; from ov_v05_router import dispatch; r=dispatch("%s",sys.argv[1:]); sys.exit(42 if r is None else r)' "$@" || _ov05_rc=$?
+/opt/homebrew/bin/python3 -c 'import sys; sys.path.insert(0,"/path/to/Digital Me/scripts"); from ov_v05_router import dispatch; r=dispatch("%s",sys.argv[1:]); sys.exit(42 if r is None else r)' "$@" || _ov05_rc=$?
 if [[ "$_ov05_rc" -ne 42 ]]; then exit "$_ov05_rc"; fi
 '''%kind
         (ROOT/rel).write_text(first+'\n'+shim+rest)
@@ -203,6 +202,9 @@ if [[ "$_ov05_rc" -ne 42 ]]; then exit "$_ov05_rc"; fi
     source=source.replace(old,new,1)
     source=source.replace('    return result\n\n\ndef prompt_keywords',
                           '    from ov_v05_router import native_parent_mappings\n    result.update(native_parent_mappings(state))\n    return result\n\n\ndef prompt_keywords',1)
+    source=source.replace('    resolvable: list[dict[str, Any]] = []\n','    resolvable: list[dict[str, Any]] = []\n    seen_canonical: set[str] = set()\n',1)
+    source=source.replace('        if relative:\n            resolvable.append',
+                          '        if relative and relative not in seen_canonical:\n            seen_canonical.add(relative)\n            resolvable.append',1)
     (ROOT/rel).write_text(source)
     print(json.dumps({'status':'routes_staged','rollback_file_count':len(m['workspace_files'])}))
 
@@ -361,7 +363,7 @@ def activate():
     logdir=Path.home()/'Library/Logs/Digital Me';logdir.mkdir(parents=True,exist_ok=True)
     p={**oldp,'ProgramArguments':[str(NEW/'venv/bin/openviking-server'),'--config',str(NEW/'config/ov.conf'),'--host','127.0.0.1','--port','1933'],'WorkingDirectory':str(NEW),'EnvironmentVariables':{'OPENVIKING_CONFIG_FILE':str(NEW/'config/ov.conf')},'StandardOutPath':str(logdir/'openviking-v05.log'),'StandardErrorPath':str(logdir/'openviking-v05.error.log')}
     (NEW/'bin').mkdir(exist_ok=True)
-    ctl={'Label':CONTROLLER,'ProgramArguments':[CONTROL_PYTHON,str(NEW/'bin/ov-v05-controller.py'),'--config',str(NEW/'controller.json'),'daemon'],'RunAtLoad':True,'KeepAlive':True,'WorkingDirectory':str(NEW),'ProcessType':'Background','StandardOutPath':str(logdir/'openviking-v05-controller.log'),'StandardErrorPath':str(logdir/'openviking-v05-controller.error.log'),'EnvironmentVariables':{'PATH':os.environ.get("PATH", "/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin"),'DIGITAL_ME_ROOT':str(ROOT),'DIGITAL_ME_SESSION_MEMORY_SOURCE':str(BACKUP/'workspace-files/scripts/digital-me-session-memory.py')}}
+    ctl={'Label':CONTROLLER,'ProgramArguments':[CONTROL_PYTHON,str(NEW/'bin/ov-v05-controller.py'),'--config',str(NEW/'controller.json'),'daemon'],'RunAtLoad':True,'KeepAlive':True,'WorkingDirectory':str(NEW),'ProcessType':'Background','StandardOutPath':str(logdir/'openviking-v05-controller.log'),'StandardErrorPath':str(logdir/'openviking-v05-controller.error.log'),'EnvironmentVariables':{'PATH':'/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin','DIGITAL_ME_ROOT':str(ROOT),'DIGITAL_ME_SESSION_MEMORY_SOURCE':str(BACKUP/'workspace-files/scripts/digital-me-session-memory.py')}}
     ctl['ProgramArguments']=[CONTROL_PYTHON,'-m','ov-v05-controller','--config',str(NEW/'controller.json'),'daemon']
     ctl['WorkingDirectory']=str(NEW/'bin')
     save(MARKER,{'mode':'switching','backup':str(BACKUP)})

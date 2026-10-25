@@ -13,11 +13,13 @@ CONTEXT = Path(__file__).with_name('digital-me-context-pack.py')
 DISTILL = Path(__file__).with_name('digital-me-session-distill.py')
 
 class HookBehaviorTest(unittest.TestCase):
-    def run_hook(self, root, kind, payload, audit_dir):
+    def run_hook(self, root, kind, payload, audit_dir, extra_env=None):
         env = os.environ.copy()
         env['DIGITAL_ME_RECALL_AUDIT_DIR'] = str(audit_dir)
+        env['DIGITAL_ME_HOOK_RECALL'] = 'off'
         env.pop('CODEX_THREAD_ID', None)
         env.pop('CODEX_TURN_ID', None)
+        env.update(extra_env or {})
         return subprocess.run(
             [sys.executable, str(SCRIPT), kind], input=json.dumps({**payload, 'cwd': str(root)}),
             text=True, capture_output=True, env=env, check=True,
@@ -138,7 +140,7 @@ class HookBehaviorTest(unittest.TestCase):
     def test_prompt_context_pack_distill_stop_share_official_turn(self):
         with tempfile.TemporaryDirectory() as td:
             root = Path(td) / 'workspace'; root.mkdir(); (root / 'AGENTS.md').write_text('<!-- BEGIN DIGITAL ME ACTIVATION -->\n')
-            audit = Path(td) / 'audit'; env = os.environ.copy(); env['DIGITAL_ME_RECALL_AUDIT_DIR'] = str(audit); env['DIGITAL_ME_WORKSPACE'] = str(root); env['CODEX_THREAD_ID'] = 'session-s'; env.pop('CODEX_TURN_ID', None)
+            audit = Path(td) / 'audit'; env = os.environ.copy(); env['DIGITAL_ME_RECALL_AUDIT_DIR'] = str(audit); env['DIGITAL_ME_WORKSPACE'] = str(root); env['CODEX_THREAD_ID'] = 'session-s'; env.pop('CODEX_TURN_ID', None); env['DIGITAL_ME_HOOK_RECALL'] = 'off'
             for turn in ('turn-1', 'turn-2'):
                 payload={'session_id':'session-s','turn_id':turn,'prompt':'分析项目','cwd':str(root)}
                 prompted=subprocess.run([sys.executable,str(SCRIPT),'prompt'],input=json.dumps(payload),text=True,env=env,capture_output=True,check=True)
@@ -194,5 +196,62 @@ class HookBehaviorTest(unittest.TestCase):
                 )
                 self.assertTrue(result.stderr.endswith('\n'))
             self.assertEqual(broken.read_text(), 'not a directory')
+
+    def _stub_pack(self, td, body):
+        stub = Path(td) / 'stub_pack.py'
+        stub.write_text('import sys, time, json\n' + body)
+        return stub
+
+    def _context(self, result):
+        return json.loads(result.stdout)['hookSpecificOutput']['additionalContext']
+
+    def test_hook_recall_injects_pack_with_turn_ids(self):
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td) / 'workspace'; root.mkdir(); (root / 'AGENTS.md').write_text('<!-- BEGIN DIGITAL ME ACTIVATION -->\n')
+            stub = self._stub_pack(td, 'print("# Digital Me Lightweight OpenViking Context"); print("ARGS=" + json.dumps(sys.argv[1:]))\n')
+            result = self.run_hook(
+                root, 'prompt', {'session_id': 's-rec', 'turn_id': 't-rec', 'prompt': '分析项目进度'},
+                Path(td) / 'audit', {'DIGITAL_ME_HOOK_RECALL': 'on', 'DIGITAL_ME_CONTEXT_PACK': str(stub)},
+            )
+            context = self._context(result)
+            self.assertIn('# Digital Me Lightweight OpenViking Context', context)
+            args = json.loads(context.split('ARGS=', 1)[1].splitlines()[0])
+            self.assertEqual(args[:2], ['--scope', 'auto'])
+            self.assertIn('--hydrate', args)
+            self.assertEqual(args[args.index('--thread-id') + 1], 's-rec')
+            self.assertEqual(args[args.index('--turn-id') + 1], 't-rec')
+            self.assertEqual(args[-1], '分析项目进度')
+            self.assertIn('无需再调用 context-pack', context)
+            self.assertIn('digital-me-session-distill.py', context)
+
+    def test_hook_recall_timeout_falls_back_without_blocking(self):
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td) / 'workspace'; root.mkdir(); (root / 'AGENTS.md').write_text('<!-- BEGIN DIGITAL ME ACTIVATION -->\n')
+            stub = self._stub_pack(td, 'time.sleep(30)\n')
+            result = self.run_hook(
+                root, 'prompt', {'session_id': 's-slow', 'turn_id': 't-slow', 'prompt': '分析项目进度'},
+                Path(td) / 'audit', {'DIGITAL_ME_HOOK_RECALL': 'on', 'DIGITAL_ME_CONTEXT_PACK': str(stub)},
+            )
+            self.assertEqual(result.returncode, 0)
+            context = self._context(result)
+            self.assertIn('hook recall 超时', context)
+            self.assertIn('digital-me-session-distill.py', context)
+
+    def test_hook_recall_off_and_simple_skip_do_not_run_pack(self):
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td) / 'workspace'; root.mkdir(); (root / 'AGENTS.md').write_text('<!-- BEGIN DIGITAL ME ACTIVATION -->\n')
+            marker = Path(td) / 'ran'
+            stub = self._stub_pack(td, f'open({str(marker)!r}, "w").write("x")\n')
+            off = self.run_hook(
+                root, 'prompt', {'session_id': 's-off', 'turn_id': 't-off', 'prompt': '分析项目进度'},
+                Path(td) / 'audit', {'DIGITAL_ME_HOOK_RECALL': 'off', 'DIGITAL_ME_CONTEXT_PACK': str(stub)},
+            )
+            self.assertNotIn('Lightweight', self._context(off))
+            simple = self.run_hook(
+                root, 'prompt', {'session_id': 's-off', 'turn_id': 't-simple', 'prompt': '翻译 hello'},
+                Path(td) / 'audit', {'DIGITAL_ME_HOOK_RECALL': 'on', 'DIGITAL_ME_CONTEXT_PACK': str(stub)},
+            )
+            self.assertEqual(simple.stdout, '')
+            self.assertFalse(marker.exists())
 
 if __name__ == '__main__': unittest.main()

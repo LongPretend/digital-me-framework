@@ -36,6 +36,18 @@ MAX_PENDING_PER_SESSION = 20
 MAX_NEW_SESSION_MESSAGES = 8
 MAX_AUTOMATIC_ATTEMPTS = 2
 RETRY_BACKOFF_SECONDS = 60 * 60
+# Upstream OV treats failed archives as terminal; a session stuck in a
+# non-progressing state this long is retained like an exhausted batch.
+STUCK_RELEASE_SECONDS = 24 * 60 * 60
+STUCK_STATES = ("unresolved", "retry_preparing")
+# V10.8 phase 2: remote (gateway) VLM. Quota/rate errors defer without burning
+# an attempt; DE commits are capped per day so business agents keep the quota.
+DAILY_COMMIT_LIMIT = 40
+QUOTA_BACKOFF_SECONDS = 60 * 60
+QUOTA_ERROR_RE = re.compile(
+    r"\b(402|429)\b|quota|insufficient[_ ]balance|rate[_ ]?limit|too many requests|budget|credit",
+    re.IGNORECASE,
+)
 MIN_COMMIT_INTERVAL_SECONDS = 60
 MIN_IDLE_SECONDS = 300
 MIN_BATTERY_PERCENT = 85
@@ -190,6 +202,17 @@ class StateDB:
             );
             CREATE INDEX IF NOT EXISTS spool_state_idx
                 ON sanitized_spool(session_key, delivery_state, id);
+            CREATE TABLE IF NOT EXISTS replay_batches (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                session_key TEXT NOT NULL,
+                ov_session_id TEXT NOT NULL,
+                spool_ids TEXT NOT NULL,
+                task_id TEXT,
+                status TEXT NOT NULL,
+                error TEXT,
+                created_epoch REAL NOT NULL,
+                updated_epoch REAL NOT NULL
+            );
             CREATE TABLE IF NOT EXISTS task_outcomes (
                 task_id TEXT PRIMARY KEY,
                 session_key TEXT NOT NULL,
@@ -309,6 +332,13 @@ class OVHTTP:
     def request(self, method: str, path: str, payload: Any = None) -> Any:
         body = None
         headers = {"Content-Type": "application/json", "X-OpenViking-Account": "default", "X-OpenViking-User": self.user}
+        # Official OV >=0.5.1 requires a key even for localhost trusted mode.
+        # This client is retained for scoped material operations, not capture.
+        if self.base_url.rstrip('/') == 'http://127.0.0.1:1933':
+            config_path = Path.home() / 'Library/Application Support/Digital Me/openviking-v05/config/ov.conf'
+            key = json.loads(config_path.read_text()).get('server', {}).get('root_api_key')
+            if key:
+                headers['Authorization'] = 'Bearer ' + key
         if payload is not None:
             body = json.dumps(payload, ensure_ascii=False).encode("utf-8")
         req = urllib.request.Request(
@@ -340,7 +370,7 @@ class OVHTTP:
             raise RuntimeError("openviking_health_invalid")
         version = str(value.get("version") or "")
         healthy = value.get("healthy", value.get("status") == "ok")
-        if version != "0.5.0" or not healthy:
+        if version not in {"0.5.0", "0.5.1.1"} or not healthy:
             raise RuntimeError("openviking_0_5_health_required")
         self.version = version
         self.auth_mode = str(value.get("auth_mode") or "")
@@ -616,6 +646,12 @@ def _uat_allow_mode(config: dict[str, Any], allow_commit: bool) -> bool:
 
 
 def commit_gate(config: dict[str, Any], power: PowerStatus, allow_commit: bool = False) -> tuple[bool, list[str]]:
+    if config.get("vlm_remote"):
+        # Heavy inference runs remotely; only an abnormal thermal state blocks.
+        reasons = [] if power.thermal_normal else ["thermal_not_normal"]
+        if marker_mode(config) != "v05" and not _uat_allow_mode(config, allow_commit):
+            reasons.append("active_mode_not_v05")
+        return not reasons, reasons
     reasons: list[str] = list(power.reasons)
     if marker_mode(config) != "v05" and not _uat_allow_mode(config, allow_commit):
         reasons.append("active_mode_not_v05")
@@ -624,18 +660,69 @@ def commit_gate(config: dict[str, Any], power: PowerStatus, allow_commit: bool =
     return power.eligible and (marker_mode(config) == "v05" or _uat_allow_mode(config, allow_commit)), reasons
 
 
+def _today() -> str:
+    return time.strftime("%Y-%m-%d")
+
+
+def quota_gate(db: "StateDB", config: dict[str, Any], probe: Callable[[dict[str, Any]], str | None] | None = None) -> str | None:
+    """Return a defer reason when the remote VLM budget or quota forbids a commit."""
+    if not config.get("vlm_remote"):
+        return None
+    if float(db.meta("vlm_blocked_until") or 0) > time.time():
+        return "vlm_quota_backoff"
+    limit = int(config.get("daily_commit_limit") or DAILY_COMMIT_LIMIT)
+    if db.meta("commit_day") == _today() and int(db.meta("commit_day_count") or 0) >= limit:
+        return "daily_commit_limit"
+    error = (probe or probe_remote_vlm)(config)
+    if error:
+        db.set_meta("vlm_blocked_until", str(time.time() + QUOTA_BACKOFF_SECONDS))
+        db.set_meta("vlm_last_quota_error", error[:200])
+        return "vlm_quota_probe_failed"
+    return None
+
+
+def count_commit(db: "StateDB") -> None:
+    day = _today()
+    count = int(db.meta("commit_day_count") or 0) if db.meta("commit_day") == day else 0
+    db.set_meta("commit_day", day)
+    db.set_meta("commit_day_count", str(count + 1))
+
+
+def probe_remote_vlm(config: dict[str, Any]) -> str | None:
+    """Tiny chat call; return an error string only for quota/rate or transport failures."""
+    probe = config.get("vlm_probe") or {}
+    if not probe.get("url") or not probe.get("model"):
+        return None
+    body = {"model": probe["model"], "messages": [{"role": "user", "content": "ok"}], "max_tokens": 1}
+    body.update(probe.get("extra_body") or {})
+    request = urllib.request.Request(
+        probe["url"], data=json.dumps(body).encode(), headers={"Content-Type": "application/json"}
+    )
+    try:
+        with urllib.request.urlopen(request, timeout=20) as response:
+            response.read()
+        return None
+    except urllib.error.HTTPError as exc:
+        detail = exc.read().decode("utf-8", "replace")[:300]
+        text = f"http_{exc.code}:{detail}"
+        return text if exc.code in (402, 429) or QUOTA_ERROR_RE.search(detail) else None
+    except (urllib.error.URLError, OSError) as exc:
+        return f"vlm_unreachable:{type(exc).__name__}"
+
+
 def default_source_roots(config: dict[str, Any]) -> dict[str, list[Path]]:
     configured = config.get("source_roots")
     if isinstance(configured, dict):
         return {
             agent: [Path(str(p)).expanduser() for p in configured.get(agent, []) if str(p).strip()]
-            for agent in ("codex", "claude", "workbuddy")
+            for agent in ("codex", "claude", "workbuddy", "opencode")
         }
     home = Path.home()
     return {
         "codex": [home / ".codex/sessions", home / ".codex/archived_sessions"],
         "claude": [home / ".claude/projects"],
         "workbuddy": [],
+        "opencode": [],
     }
 
 
@@ -700,7 +787,7 @@ def _workbuddy_identity(path: Path) -> tuple[str, str, str, datetime | None]:
 def source_identity(agent: str, path: Path) -> tuple[str, str, str, datetime | None]:
     if agent in {"codex", "claude"}:
         return SESSION_MEMORY.history_identity(agent, path)
-    if agent == "workbuddy":
+    if agent in {"workbuddy", "opencode"}:
         return _workbuddy_identity(path)
     return "", "", "unknown", None
 
@@ -886,6 +973,12 @@ def parse_safe_event(agent: str, obj: dict[str, Any]) -> list[dict[str, Any]]:
         role = obj.get("role")
         content = obj.get("content")
         allowed = {"input_text"} if role == "user" else {"output_text"}
+    elif agent == "opencode":
+        if obj.get("type") != "message":
+            return []
+        role = obj.get("role")
+        content = obj.get("text")
+        allowed = set()
     else:
         return []
     if role not in {"user", "assistant"}:
@@ -1243,9 +1336,154 @@ def _release_terminal_batches(db: StateDB) -> None:
         db.conn.commit()
 
 
+REPLAY_ACTIVE = ("submitted",)
+
+
+def _active_replay(db: StateDB) -> sqlite3.Row | None:
+    return db.conn.execute(
+        "SELECT * FROM replay_batches WHERE status IN ('submitted') ORDER BY id LIMIT 1"
+    ).fetchone()
+
+
+def _finish_replay(db: StateDB, batch: sqlite3.Row, task: dict[str, Any]) -> dict[str, Any]:
+    status = str(task.get("status") or "")
+    ids = json.loads(batch["spool_ids"])
+    marks = ",".join("?" * len(ids))
+    error = str(task.get("error") or "")
+    if status == "completed":
+        result = task.get("result") if isinstance(task.get("result"), dict) else {}
+        db.conn.execute(
+            f"UPDATE sanitized_spool SET delivery_state='completed',content=NULL,archive_uri=? WHERE id IN ({marks})",
+            (result.get("archive_uri"), *ids),
+        )
+        outcome = "completed"
+    elif status == "failed" and QUOTA_ERROR_RE.search(error):
+        # Not the batch's fault: return rows to the backlog and pause remote commits.
+        db.conn.execute(f"UPDATE sanitized_spool SET delivery_state='retained_failed' WHERE id IN ({marks})", ids)
+        db.set_meta("vlm_blocked_until", str(time.time() + QUOTA_BACKOFF_SECONDS))
+        db.set_meta("vlm_last_quota_error", error[:200])
+        outcome = "requeued_quota"
+    else:
+        # Upstream treats failed archives as terminal; keep content, do not retry again.
+        db.conn.execute(f"UPDATE sanitized_spool SET delivery_state='replay_failed' WHERE id IN ({marks})", ids)
+        outcome = f"replay_{status or 'unknown'}"
+    db.conn.execute(
+        "UPDATE replay_batches SET status=?,error=?,updated_epoch=? WHERE id=?",
+        (outcome, error[:200] or None, time.time(), batch["id"]),
+    )
+    if batch["task_id"]:
+        db.conn.execute("INSERT OR IGNORE INTO task_outcomes VALUES(?,?,?,?,?,?)",
+                        (batch["task_id"], batch["session_key"], outcome, None, error[:200] or None, time.time()))
+    db.conn.commit()
+    return {"status": outcome, "replay_batch": batch["id"], "task_id": batch["task_id"]}
+
+
+def _poll_replay(db: StateDB, batch: sqlite3.Row, ov: "OVHTTP", deadline: float) -> dict[str, Any]:
+    while True:
+        task = ov.get_task(str(batch["task_id"]))
+        if task.get("status") in TERMINAL_TASK_STATUSES:
+            return _finish_replay(db, batch, task)
+        if time.monotonic() + JOB_POLL_SECONDS >= deadline:
+            return {"status": "running", "replay_batch": batch["id"], "task_id": batch["task_id"]}
+        time.sleep(JOB_POLL_SECONDS)
+
+
+def _next_replay_rows(db: StateDB) -> list[sqlite3.Row]:
+    """Oldest retained batch-sized chunk from one session that contains a user message."""
+    while True:
+        first = db.conn.execute(
+            "SELECT session_key FROM sanitized_spool WHERE delivery_state='retained_failed' AND content IS NOT NULL ORDER BY id LIMIT 1"
+        ).fetchone()
+        if first is None:
+            return []
+        rows = db.conn.execute(
+            "SELECT * FROM sanitized_spool WHERE session_key=? AND delivery_state='retained_failed' AND content IS NOT NULL ORDER BY id LIMIT ?",
+            (first["session_key"], MAX_NEW_SESSION_MESSAGES),
+        ).fetchall()
+        if any(row["role"] == "user" for row in rows):
+            return rows
+        # Assistant-only chunks carry no user facts to extract; park them.
+        db.conn.execute(
+            f"UPDATE sanitized_spool SET delivery_state='replay_skipped' WHERE id IN ({','.join('?' * len(rows))})",
+            [row["id"] for row in rows],
+        )
+        db.conn.commit()
+
+
+def _submit_replay(db: StateDB, ov: "OVHTTP", deadline: float) -> dict[str, Any]:
+    rows = _next_replay_rows(db)
+    if not rows:
+        return {"status": "idle"}
+    session = db.get_session(str(rows[0]["session_key"]))
+    ids = [row["id"] for row in rows]
+    now = time.time()
+    cursor = db.conn.execute(
+        "INSERT INTO replay_batches(session_key,ov_session_id,spool_ids,status,created_epoch,updated_epoch) VALUES(?,?,?,?,?,?)",
+        (rows[0]["session_key"], "", json.dumps(ids), "preparing", now, now),
+    )
+    batch_id = cursor.lastrowid
+    sid = f"{session['ov_session_id'] if session else 'dm05-replay'}-replay{batch_id}"
+    db.conn.execute("UPDATE replay_batches SET ov_session_id=? WHERE id=?", (sid, batch_id))
+    db.conn.execute(f"UPDATE sanitized_spool SET delivery_state='replay_pending' WHERE id IN ({','.join('?' * len(ids))})", ids)
+    db.conn.commit()
+    try:
+        ov.ensure_session(sid)
+        ov.append_batch(sid, _safe_message_payload(rows))
+        count = ov.active_message_count(ov.ensure_session(sid))
+        if count != len(rows):
+            raise RuntimeError("replay_append_count_mismatch")
+        response = ov.submit_commit(sid)
+        task_id = str(response.get("task_id") or "")
+        if not task_id:
+            raise RuntimeError("replay_task_id_missing")
+    except Exception as exc:
+        db.conn.execute(f"UPDATE sanitized_spool SET delivery_state='retained_failed' WHERE id IN ({','.join('?' * len(ids))})", ids)
+        db.conn.execute("UPDATE replay_batches SET status='prepare_failed',error=?,updated_epoch=? WHERE id=?",
+                        (_safe_error(exc), time.time(), batch_id))
+        db.conn.commit()
+        return {"status": "deferred", "reason": "replay_prepare_failed", "error": _safe_error(exc)}
+    db.conn.execute("UPDATE replay_batches SET status='submitted',task_id=?,updated_epoch=? WHERE id=?",
+                    (task_id, time.time(), batch_id))
+    db.conn.commit()
+    db.set_meta("last_commit_submitted_epoch", str(time.time()))
+    count_commit(db)
+    batch = db.conn.execute("SELECT * FROM replay_batches WHERE id=?", (batch_id,)).fetchone()
+    return _poll_replay(db, batch, ov, min(deadline, time.monotonic() + JOB_DEADLINE_SECONDS))
+
+
+def _release_stuck_sessions(db: StateDB, now: float | None = None) -> int:
+    """Retain batches of sessions stuck in STUCK_STATES past STUCK_RELEASE_SECONDS."""
+    now = time.time() if now is None else now
+    released = 0
+    for row in db.session_rows():
+        if row["commit_state"] not in STUCK_STATES:
+            continue
+        if now - float(row["updated_epoch"] or now) < STUCK_RELEASE_SECONDS:
+            continue
+        if row["task_id"]:
+            db.conn.execute("INSERT OR IGNORE INTO task_outcomes VALUES(?,?,?,?,?,?)",
+                            (row["task_id"], row["session_key"], row["task_status"] or row["commit_state"],
+                             row["archive_uri"], row["last_error_code"], now))
+        db.conn.execute(
+            "UPDATE sanitized_spool SET delivery_state='retained_failed' WHERE session_key=? "
+            "AND delivery_state IN ('archive_pending','retry_pending','append_pending')",
+            (row["session_key"],),
+        )
+        db.conn.execute(
+            "UPDATE source_sessions SET commit_state='idle',task_id=NULL,task_status=NULL,archive_uri=NULL,"
+            "append_pending=NULL,append_retry_after=NULL,retry_after=NULL,commit_attempts=0,cancel_requested=0,"
+            "last_error_code=?,updated_epoch=? WHERE session_key=?",
+            (f"stuck_released:{row['last_error_code'] or row['commit_state']}", now, row["session_key"]),
+        )
+        db.conn.commit()
+        released += 1
+    return released
+
+
 def _source_chunks(db: StateDB, config: dict[str, Any], ov: OVHTTP, deadline: float) -> dict[str, Any]:
     counts = {"captured": 0, "pending": 0, "unresolved": 0, "skipped": 0}
     _release_terminal_batches(db)
+    _release_stuck_sessions(db)
     sources = discover_sources(config, modified_after=float(db.meta("initialized_at") or 0))
     initialize_state(db, config, sources)
     for source in sources:
@@ -1369,6 +1607,13 @@ def _complete_task(db: StateDB, row: sqlite3.Row, task: dict[str, Any], status: 
     else:
         archive_uri = str(result.get("archive_uri") or row["archive_uri"] or "")
         attempts = int(row["commit_attempts"] or 0)
+        if status == "failed" and QUOTA_ERROR_RE.search(str(task.get("error") or "")):
+            # Quota/rate failures are not the batch's fault: refund the attempt
+            # and pause all remote commits until the backoff expires.
+            attempts = max(0, attempts - 1)
+            db.conn.execute("UPDATE source_sessions SET commit_attempts=? WHERE session_key=?", (attempts, row["session_key"]))
+            db.set_meta("vlm_blocked_until", str(time.time() + QUOTA_BACKOFF_SECONDS))
+            db.set_meta("vlm_last_quota_error", str(task.get("error"))[:200])
         conn = db.transaction()
         conn.execute(
             "UPDATE sanitized_spool SET delivery_state='archive_pending',archive_uri=? WHERE session_key=? AND delivery_state IN ('appended','archive_pending')",
@@ -1478,6 +1723,9 @@ def _submit_one_commit(
     if getattr(ov, "auth_mode", None) == "dev":
         return {"status":"deferred","reason":"dev_identity_cannot_cancel_tasks"}
     # Never launch another task while a prior accepted/running task is unresolved.
+    replay = _active_replay(db)
+    if replay is not None:
+        return _poll_replay(db, replay, ov, deadline)
     remaining_poll = max(1, min(JOB_DEADLINE_SECONDS, int(max(0.0, deadline - time.monotonic()))))
     for row in db.session_rows():
         if row["commit_state"] == "submit_pending":
@@ -1506,10 +1754,14 @@ def _submit_one_commit(
     last_commit = float(db.meta("last_commit_submitted_epoch") or 0)
     if time.time() - last_commit < MIN_COMMIT_INTERVAL_SECONDS:
         return {"status": "deferred", "reason": "minimum_commit_interval"}
+    quota = quota_gate(db, config)
+    if quota:
+        return {"status": "deferred", "reason": quota}
     candidates = [
         row
         for row in db.session_rows()
         if int(row["uncommitted_count"] or 0) > 0
+        and int(row["uncommitted_count"] or 0) <= MAX_PENDING_PER_SESSION
         and row["commit_state"] in {"idle", "completed"}
         and not row["append_pending"]
         and db.conn.execute("SELECT COUNT(*) FROM sanitized_spool WHERE session_key=? AND role='user' AND delivery_state='appended'",(row['session_key'],)).fetchone()[0]>0
@@ -1529,6 +1781,9 @@ def _submit_one_commit(
             return retried
         candidates = [db.get_session(str(retry_candidates[0]["session_key"]))]
     if not candidates:
+        # New conversations always go first; replay the retained backlog only when idle.
+        if config.get("vlm_remote") and config.get("replay_retained"):
+            return _submit_replay(db, ov, deadline)
         return {"status": "idle"}
     row = candidates[0]
     try:
@@ -1560,6 +1815,7 @@ def _submit_one_commit(
     )
     conn.commit()
     db.set_meta("last_commit_submitted_epoch", str(task_started))
+    count_commit(db)
     try:
         response = ov.submit_commit(str(row["ov_session_id"]))
     except Exception as exc:

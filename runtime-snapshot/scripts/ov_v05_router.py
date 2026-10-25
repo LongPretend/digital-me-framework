@@ -1,10 +1,10 @@
 """Thin compatibility routing. Legacy bytes are restored by one-click rollback."""
 import json,os,subprocess,sys,urllib.request
 from pathlib import Path
-ROOT=Path(os.environ.get("DIGITAL_ME_ROOT", str(Path(__file__).resolve().parents[1])))
-APP=Path(os.environ.get("DIGITAL_ME_OV_APP_DIR", str(Path.home()/".local/share/digital-me")))
+ROOT=Path(os.environ.get("DIGITAL_ME_ROOT", str(Path.home() / "digital-me")))
+APP=Path.home()/'Library/Application Support/Digital Me'
 NEW=APP/'openviking-v05'
-BACKUP=Path(os.environ.get("DIGITAL_ME_OV_BACKUP_DIR", str(Path.home()/".local/state/digital-me/openviking-backups/latest")))
+BACKUP=APP/'openviking-rollbacks/2026-10-10-before-v05'
 MARKER=ROOT/'.digital-me/ov-runtime-mode.json'
 def mode():
  try:return json.loads(MARKER.read_text()).get('mode')
@@ -14,6 +14,20 @@ def environment():
 def health():
  try:return json.load(urllib.request.urlopen('http://127.0.0.1:1933/health',timeout=3))
  except Exception:return {'healthy':False}
+def official_pipeline():
+ try:return json.loads(MARKER.read_text()).get('memory_pipeline')=='official'
+ except (OSError,json.JSONDecodeError):return False
+def official_status():
+ cli=json.loads((Path.home()/'.openviking/ovcli.conf').read_text())
+ ingest=subprocess.run(['launchctl','print',f'gui/{os.getuid()}/com.example.digitalme.openviking-workbuddy-ingest'],capture_output=True,text=True)
+ return {'runtime':'v05','health':health(),'memory_pipeline':'official',
+  'identity':{'account':cli.get('account'),'user':cli.get('user')},
+  'peer_source':cli.get('plugin',{}).get('peerSource'),
+  'recall_peer_scope':cli.get('plugin',{}).get('recallPeerScope'),
+  'workbuddy_ingest':'running' if ingest.returncode==0 and 'state = running' in ingest.stdout else 'not_running',
+  'legacy_capture_controller':'retired','legacy_nightly_drain':'retired',
+  'runtime_policy':'official_queue_concurrency_1',
+  'rollback':str(ROOT/'Rollback OV 0.5.1.1.command')}
 def native_parent_mappings(state):
  if mode()!='v05':return {}
  try:sem=json.loads((NEW/'materials-semantic-state.json').read_text())
@@ -35,7 +49,23 @@ def dispatch(kind,args):
  if current=='switching':
   if not (kind=='session' and 'hook' in args):print(json.dumps({'status':'deferred','reason':'runtime_switch_in_progress'}))
   return 0
- py=os.environ.get('DIGITAL_ME_PYTHON',sys.executable);ctl=str(NEW/'bin/ov-v05-controller.py')
+ if official_pipeline() and kind in ['session','status','maintenance','check']:
+  if kind=='check':
+   cfg=json.loads((NEW/'config/ov.conf').read_text());cli=json.loads((Path.home()/'.openviking/ovcli.conf').read_text())
+   ok=(health().get('healthy') is True and health().get('version')=='0.5.1.1'
+       and cfg.get('memory',{}).get('extraction_enabled') is True
+       and cfg.get('server',{}).get('auth_mode')=='trusted'
+       and bool(cfg.get('server',{}).get('root_api_key'))
+       and cli.get('api_key')==cfg['server']['root_api_key']
+       and cli.get('account')=='default' and cli.get('user')=='default'
+       and cli.get('plugin',{}).get('peerSource')=='none'
+       and cli.get('plugin',{}).get('recallPeerScope')=='all')
+   print(('PASS' if ok else 'FAIL')+' openviking_official_memory_runtime');return 0 if ok else 1
+  if kind=='session' and args and args[0]=='hook':return 0
+  report=official_status()
+  if kind=='session':report.update(status='migrated',reason='official_plugins_and_workbuddy_ingest_own_capture_and_commit')
+  print(json.dumps(report,ensure_ascii=False,indent=2));return 0
+ py='/opt/homebrew/bin/python3';ctl=str(NEW/'bin/ov-v05-controller.py')
  if kind=='session':
   cmd=args[0] if args else 'status'
   if cmd=='hook':
@@ -62,7 +92,10 @@ def dispatch(kind,args):
  if kind=='check':
   cfg=json.loads((NEW/'config/ov.conf').read_text());v=cfg.get('vlm',{})
   policy=json.loads((NEW/'controller.json').read_text()).get('semantic_thinking',v.get('thinking'))
-  ok=health().get('version')=='0.5.0' and cfg.get('memory',{}).get('extraction_enabled') is True and v.get('model') in ['ollama/qwen3.5:4b','ollama_chat/qwen3.5:4b'] and isinstance(policy,bool) and v.get('thinking') is policy and v.get('extra_request_body',{}).get('think') is policy and v.get('api_base','').startswith('http://127.0.0.1:') and cfg.get('server',{}).get('auth_mode')=='trusted'
+  local=v.get('model') in ['ollama/qwen3.5:4b','ollama_chat/qwen3.5:4b'] and v.get('extra_request_body',{}).get('think') is policy
+  # V10.8: remote VLM only via the local company-gateway proxy, thinking disabled.
+  remote=str(v.get('model','')).startswith('openai/llm-gateway--') and v.get('extra_request_body',{}).get('thinking')=={'type':'disabled'}
+  ok=health().get('version')=='0.5.0' and cfg.get('memory',{}).get('extraction_enabled') is True and (local or remote) and isinstance(policy,bool) and v.get('thinking') is policy and v.get('api_base','').startswith('http://127.0.0.1:') and cfg.get('server',{}).get('auth_mode')=='trusted'
   print(('PASS' if ok else 'FAIL')+' openviking_v05_native_memory_and_power_gate_config');return 0 if ok else 1
  if kind in ['status','maintenance']:
   out=subprocess.run([py,ctl,'--config',str(NEW/'controller.json'),'status'],env=environment(),text=True,capture_output=True,timeout=10)
