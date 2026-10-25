@@ -9,7 +9,7 @@
 - Version：4.1.0
 - 默认语言：中文
 - 目标路径：`skills/digital-employee-starter/`
-- 支持范围：能够读取 Markdown、运行 Python 3 的 Claude、WorkBuddy、Codex 及其他兼容 Agent
+- 支持范围：能够读取 Markdown、运行 Python 3.10+ 的 Claude、WorkBuddy、Codex 及其他兼容 Agent
 
 ## 目录
 
@@ -21,6 +21,8 @@
 - `tests/`：Team schema、smoke 与安全检查。
 
 ## 快速检查
+
+要求 Python 3.10+；如果本机 `python3` 较旧，请显式使用 `python3.12` 等入口。
 
 ```bash
 python3 scripts/install.py bootstrap \
@@ -46,5 +48,5 @@ python3 tests/smoke_test.py
 ## 已知限制
 
 - 不替代企业权限、数据分级或远程服务配置。
-- 无 Python 或本地文件写入能力时，仅能提供人工安装步骤。
+- 无 Python 3.10+ 或本地文件写入能力时，仅能提供人工安装步骤。
 - Optional OpenViking 只检查并接入用户本机已有 runtime，不自动配置 Team OpenViking。
